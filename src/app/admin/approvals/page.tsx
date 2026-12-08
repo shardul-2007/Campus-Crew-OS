@@ -5,8 +5,10 @@ import { db } from '@/lib/db/store';
 import { AppShell } from '@/components/layout/AppShell';
 import { EventStatusBadge } from '@/components/events/EventStatusBadge';
 import { Button } from '@/components/ui/button';
-import { approveEventAction, rejectEventAction } from '@/lib/actions/events';
-import { CheckSquare, ArrowRight, Clock, Check, X } from 'lucide-react';
+import { PageHeader } from '@/components/ui/page-header';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { CheckSquare } from 'lucide-react';
 
 interface Props {
   searchParams: {
@@ -34,15 +36,13 @@ export default async function ApprovalsPage({ searchParams }: Props) {
   return (
     <AppShell>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-black text-white">Event Approval Queue</h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Audit proposed campus event formats, platform configuration, and timelines before official approval.
-          </p>
-        </div>
+        <PageHeader
+          breadcrumb="Admin / Approvals"
+          title="Event Approval Queue"
+          description="Audit proposed campus event formats, platform configuration, and timelines before approval."
+        />
 
-        {/* Tab Filters */}
-        <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
+        <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] pb-3">
           {[
             { id: 'pending', label: 'Pending Review' },
             { id: 'changes_requested', label: 'Changes Requested' },
@@ -52,10 +52,10 @@ export default async function ApprovalsPage({ searchParams }: Props) {
             <Link
               key={tab.id}
               href={`/admin/approvals?tab=${tab.id}`}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors border ${
                 activeTab === tab.id
-                  ? 'bg-emerald-500 text-black'
-                  : 'bg-slate-900 text-slate-400 hover:text-white'
+                  ? 'bg-[var(--primary)] text-[var(--primary-fg)] border-[var(--primary)]'
+                  : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border)] hover:text-[var(--text-main)]'
               }`}
             >
               {tab.label}
@@ -63,49 +63,51 @@ export default async function ApprovalsPage({ searchParams }: Props) {
           ))}
         </div>
 
-        {/* Table of Submissions */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+        <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-950 text-slate-400 border-b border-slate-800">
+              <thead className="bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-b border-[var(--border)]">
                 <tr>
-                  <th className="p-3">Event Code & Title</th>
-                  <th className="p-3">Crew Lead</th>
-                  <th className="p-3">College</th>
-                  <th className="p-3">Format</th>
-                  <th className="p-3">Platform</th>
-                  <th className="p-3">Target Date</th>
-                  <th className="p-3">Expected</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3 text-right">Actions</th>
+                  <th className="p-3 font-medium">Event</th>
+                  <th className="p-3 font-medium">Lead</th>
+                  <th className="p-3 font-medium">College</th>
+                  <th className="p-3 font-medium">Format</th>
+                  <th className="p-3 font-medium">Platform</th>
+                  <th className="p-3 font-medium">Date</th>
+                  <th className="p-3 font-medium">Expected</th>
+                  <th className="p-3 font-medium">Status</th>
+                  <th className="p-3 text-right font-medium">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800">
+              <tbody className="divide-y divide-[var(--border)]">
                 {filtered.map((e) => (
-                  <tr key={e.id} className="hover:bg-slate-800/40">
+                  <tr key={e.id} className="hover:bg-[var(--bg-subtle)] transition-colors">
                     <td className="p-3">
-                      <Link href={`/events/${e.event_code}`} className="font-bold text-white hover:text-emerald-400">
+                      <Link
+                        href={`/events/${e.event_code}`}
+                        className="font-medium text-[var(--text-main)] hover:text-[var(--accent)]"
+                      >
                         {e.title}
                       </Link>
-                      <span className="block font-mono text-[10px] text-emerald-400">{e.event_code}</span>
+                      <span className="block font-mono text-[11px] text-[var(--text-muted)]">{e.event_code}</span>
                     </td>
-                    <td className="p-3 font-medium text-slate-300">{e.created_by_name}</td>
-                    <td className="p-3 text-slate-400 truncate max-w-[140px]">{e.college_name}</td>
-                    <td className="p-3 text-slate-300">{e.event_type_name}</td>
-                    <td className="p-3 font-mono text-emerald-400">{e.platform}</td>
-                    <td className="p-3 font-mono text-slate-400">{new Date(e.start_date).toLocaleDateString()}</td>
-                    <td className="p-3 font-mono text-slate-300">{e.expected_participants}</td>
+                    <td className="p-3 text-[var(--text-main)]">{e.created_by_name}</td>
+                    <td className="p-3 text-[var(--text-secondary)] truncate max-w-[140px]">{e.college_name}</td>
+                    <td className="p-3 text-[var(--text-secondary)]">{e.event_type_name}</td>
+                    <td className="p-3 font-mono text-[var(--accent)]">{e.platform}</td>
+                    <td className="p-3 font-mono text-[var(--text-secondary)]">
+                      {new Date(e.start_date).toLocaleDateString()}
+                    </td>
+                    <td className="p-3 font-mono text-[var(--text-main)]">{e.expected_participants}</td>
                     <td className="p-3">
                       <EventStatusBadge status={e.status} size="sm" />
                     </td>
                     <td className="p-3 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <Link href={`/events/${e.event_code}`}>
-                          <Button size="sm" variant="outline" className="h-7 text-xs">
-                            Review
-                          </Button>
-                        </Link>
-                      </div>
+                      <Link href={`/events/${e.event_code}`}>
+                        <Button size="sm" variant="outline">
+                          Review
+                        </Button>
+                      </Link>
                     </td>
                   </tr>
                 ))}
@@ -114,13 +116,15 @@ export default async function ApprovalsPage({ searchParams }: Props) {
           </div>
 
           {filtered.length === 0 && (
-            <div className="p-12 text-center text-xs text-slate-400 space-y-1">
-              <CheckSquare className="w-8 h-8 text-emerald-400 mx-auto mb-2 opacity-50" />
-              <p className="font-bold text-slate-300">Queue is clear</p>
-              <p>No event submissions currently under this status filter.</p>
+            <div className="p-6">
+              <EmptyState
+                icon={CheckSquare}
+                title="Queue is clear"
+                description="No event submissions currently under this status filter."
+              />
             </div>
           )}
-        </div>
+        </Card>
       </div>
     </AppShell>
   );

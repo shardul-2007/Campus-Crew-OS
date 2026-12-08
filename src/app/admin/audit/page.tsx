@@ -2,7 +2,9 @@ import React from 'react';
 import { requirePageAuth } from '@/lib/auth/session';
 import { db } from '@/lib/db/store';
 import { AppShell } from '@/components/layout/AppShell';
-import { History, Shield, User } from 'lucide-react';
+import { PageHeader } from '@/components/ui/page-header';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
 export default async function AuditLogPage() {
   await requirePageAuth(['admin', 'analyst']);
@@ -12,52 +14,51 @@ export default async function AuditLogPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-black text-white">System Audit Trail</h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Immutable log of state changes, approvals, proposal submissions, proof verifications, and user sessions.
-          </p>
-        </div>
+        <PageHeader
+          breadcrumb="Admin / Audit Log"
+          title="System Audit Trail"
+          description="Immutable log of state changes, approvals, proposal submissions, proof verifications, and user sessions."
+        />
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-          <div className="p-4 border-b border-slate-800">
-            <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+        <Card className="overflow-hidden">
+          <div className="p-4 border-b border-[var(--border)]">
+            <h3 className="text-sm font-semibold text-[var(--text-main)]">
               Recorded Events ({logs.length})
             </h3>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-950 text-slate-400 border-b border-slate-800">
+              <thead className="bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-b border-[var(--border)]">
                 <tr>
-                  <th className="p-3">Timestamp</th>
-                  <th className="p-3">Actor</th>
-                  <th className="p-3">Action</th>
-                  <th className="p-3">Entity Type</th>
-                  <th className="p-3">Entity ID</th>
-                  <th className="p-3">Details</th>
+                  <th className="p-3 font-medium">Timestamp</th>
+                  <th className="p-3 font-medium">Actor</th>
+                  <th className="p-3 font-medium">Action</th>
+                  <th className="p-3 font-medium">Entity Type</th>
+                  <th className="p-3 font-medium">Entity ID</th>
+                  <th className="p-3 font-medium">Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800">
+              <tbody className="divide-y divide-[var(--border)]">
                 {logs.map((log) => (
-                  <tr key={log.id} className="hover:bg-slate-800/40">
-                    <td className="p-3 font-mono text-slate-400">
+                  <tr key={log.id} className="hover:bg-[var(--bg-subtle)] transition-colors">
+                    <td className="p-3 font-mono text-[var(--text-secondary)] whitespace-nowrap">
                       {new Date(log.created_at).toLocaleString()}
                     </td>
                     <td className="p-3">
-                      <span className="font-semibold text-white block">{log.actor_name}</span>
-                      <span className="text-[10px] text-slate-500 font-mono">{log.actor_email}</span>
+                      <span className="font-medium text-[var(--text-main)] block">{log.actor_name}</span>
+                      <span className="text-[11px] text-[var(--text-muted)] font-mono">{log.actor_email}</span>
                     </td>
                     <td className="p-3">
-                      <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-emerald-400 font-semibold font-mono text-[11px]">
+                      <Badge variant="default" className="font-mono">
                         {log.action}
-                      </span>
+                      </Badge>
                     </td>
-                    <td className="p-3 capitalize text-slate-300">{log.entity_type}</td>
-                    <td className="p-3 font-mono text-slate-500 text-[11px] truncate max-w-[120px]">
+                    <td className="p-3 capitalize text-[var(--text-secondary)]">{log.entity_type}</td>
+                    <td className="p-3 font-mono text-[var(--text-muted)] text-[11px] truncate max-w-[120px]">
                       {log.entity_id}
                     </td>
-                    <td className="p-3 font-mono text-[10px] text-slate-400 truncate max-w-[200px]">
+                    <td className="p-3 font-mono text-[11px] text-[var(--text-secondary)] truncate max-w-[200px]">
                       {log.new_values ? JSON.stringify(log.new_values) : '—'}
                     </td>
                   </tr>
@@ -65,7 +66,7 @@ export default async function AuditLogPage() {
               </tbody>
             </table>
           </div>
-        </div>
+        </Card>
       </div>
     </AppShell>
   );

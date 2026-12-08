@@ -8,22 +8,22 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'Campus Crew OS — One Campus. Every Opportunity. One Connected Ecosystem.',
+  title: 'Campus Crew OS — Student & Campus Operations Platform',
   description:
-    'Universal Student & Campus Operating System uniting academics, activities, clubs, events, hackathons, projects, placements, verified certificates, and campus administration.',
+    'Unified Student & Campus Operating System for academics, activities, clubs, events, hackathons, placements, verified portfolios, and institutional administration.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark" data-theme="dark" suppressHydrationWarning>
+    <html lang="en" data-theme="light" suppressHydrationWarning>
       <head>
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased font-sans">
+      <body className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] antialiased font-sans">
         {children}
       </body>
     </html>

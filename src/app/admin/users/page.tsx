@@ -1,10 +1,10 @@
 import React from 'react';
-import Link from 'next/link';
 import { requirePageAuth } from '@/lib/auth/session';
 import { db } from '@/lib/db/store';
 import { AppShell } from '@/components/layout/AppShell';
-import { Button } from '@/components/ui/button';
-import { Users2, Shield, Building2, Check, X } from 'lucide-react';
+import { PageHeader } from '@/components/ui/page-header';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
 export default async function AdminUsersPage() {
   await requirePageAuth(['admin']);
@@ -14,66 +14,65 @@ export default async function AdminUsersPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-black text-white">System User Management</h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Admin oversight of ambassador accounts, analyst permissions, and system roles.
-          </p>
-        </div>
+        <PageHeader
+          breadcrumb="Admin / Users"
+          title="System User Management"
+          description="Manage user accounts, institutional chapters, and platform roles."
+        />
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-          <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+        <Card className="overflow-hidden">
+          <div className="p-4 border-b border-[var(--border)]">
+            <h3 className="text-sm font-semibold text-[var(--text-main)]">
               Registered Users ({profiles.length})
             </h3>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-950 text-slate-400 border-b border-slate-800">
+              <thead className="bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-b border-[var(--border)]">
                 <tr>
-                  <th className="p-3">User & Crew Code</th>
-                  <th className="p-3">Email Address</th>
-                  <th className="p-3">Role</th>
-                  <th className="p-3">College Chapter</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Joined Date</th>
+                  <th className="p-3 font-medium">User & Code</th>
+                  <th className="p-3 font-medium">Email</th>
+                  <th className="p-3 font-medium">Role</th>
+                  <th className="p-3 font-medium">College / Chapter</th>
+                  <th className="p-3 font-medium">Status</th>
+                  <th className="p-3 font-medium">Joined</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800">
+              <tbody className="divide-y divide-[var(--border)]">
                 {profiles.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-800/40">
+                  <tr key={p.id} className="hover:bg-[var(--bg-subtle)] transition-colors">
                     <td className="p-3">
-                      <span className="font-bold text-white block">{p.full_name}</span>
-                      <span className="font-mono text-[10px] text-emerald-400">{p.crew_code}</span>
+                      <span className="font-medium text-[var(--text-main)] block">{p.full_name}</span>
+                      <span className="font-mono text-[11px] text-[var(--text-muted)]">{p.crew_code}</span>
                     </td>
-                    <td className="p-3 font-mono text-slate-300">{p.email}</td>
+                    <td className="p-3 font-mono text-[var(--text-secondary)]">{p.email}</td>
                     <td className="p-3">
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                          p.role === 'admin'
-                            ? 'bg-rose-950 text-rose-300 border border-rose-800'
-                            : p.role === 'analyst'
-                            ? 'bg-cyan-950 text-cyan-300 border border-cyan-800'
-                            : 'bg-emerald-950 text-emerald-300 border border-emerald-800'
-                        }`}
+                      <Badge
+                        variant={
+                          p.role === 'admin' ? 'danger' : p.role === 'analyst' ? 'info' : 'success'
+                        }
                       >
                         {p.role.replace('_', ' ')}
-                      </span>
+                      </Badge>
                     </td>
-                    <td className="p-3 text-slate-400 truncate max-w-[180px]">{p.college_name || '—'}</td>
+                    <td className="p-3 text-[var(--text-secondary)] truncate max-w-[180px]">
+                      {p.college_name || '—'}
+                    </td>
                     <td className="p-3">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-950 text-emerald-300 border border-emerald-800">
+                      <Badge variant={p.is_active ? 'success' : 'default'}>
                         {p.is_active ? 'Active' : 'Inactive'}
-                      </span>
+                      </Badge>
                     </td>
-                    <td className="p-3 font-mono text-slate-400">{new Date(p.created_at).toLocaleDateString()}</td>
+                    <td className="p-3 font-mono text-[var(--text-secondary)]">
+                      {new Date(p.created_at).toLocaleDateString()}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </div>
+        </Card>
       </div>
     </AppShell>
   );

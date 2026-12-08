@@ -28,9 +28,9 @@ export function EventMixChart({ data }: Props) {
             data={data}
             cx="50%"
             cy="45%"
-            innerRadius={55}
-            outerRadius={80}
-            paddingAngle={3}
+            innerRadius={54}
+            outerRadius={78}
+            paddingAngle={2}
             dataKey="count"
           >
             {data.map((entry, index) => (
@@ -38,13 +38,20 @@ export function EventMixChart({ data }: Props) {
             ))}
           </Pie>
           <Tooltip
-            contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px', fontSize: '12px' }}
+            contentStyle={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border)',
+              color: 'var(--text-main)',
+              borderRadius: '8px',
+              fontSize: '12px',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)',
+            }}
           />
           <Legend
             layout="horizontal"
             verticalAlign="bottom"
             align="center"
-            wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }}
+            wrapperStyle={{ fontSize: '12px', paddingTop: '8px', color: 'var(--text-secondary)' }}
           />
         </PieChart>
       </ResponsiveContainer>

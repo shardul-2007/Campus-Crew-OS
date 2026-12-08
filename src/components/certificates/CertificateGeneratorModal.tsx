@@ -5,23 +5,25 @@ import { useRouter } from 'next/navigation';
 import { Certificate, EventRecord, EventParticipant, EventWinner } from '@/types/database';
 import { CertificateEligibilityStats, CertificateType } from '@/lib/certificates/types';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import {
   Award,
-  Sparkles,
   CheckCircle2,
   Download,
-  Share2,
-  FileSpreadsheet,
   ArrowRight,
   ArrowLeft,
   X,
   ExternalLink,
-  Users,
-  QrCode,
   ShieldCheck,
-  RefreshCw,
-  Eye
+  Check,
 } from 'lucide-react';
+
+interface GenerationResultItem {
+  recipientName: string;
+  certificateId: string;
+  certificateUrl: string;
+}
 
 interface Props {
   event: EventRecord;
@@ -44,7 +46,6 @@ export function CertificateManager({
   const [stats, setStats] = useState(initialStats);
   const [certs, setCerts] = useState(initialCerts);
 
-  // Modal Workflow State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [workflowStep, setWorkflowStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [certType, setCertType] = useState<CertificateType>('participation');
@@ -55,9 +56,8 @@ export function CertificateManager({
     rank: 1,
   });
   const [loading, setLoading] = useState(false);
-  const [generationResults, setGenerationResults] = useState<any[]>([]);
+  const [generationResults, setGenerationResults] = useState<GenerationResultItem[]>([]);
 
-  // Open workflow for a specific type
   const openWorkflow = (type: CertificateType) => {
     setCertType(type);
     setWorkflowStep(1);
@@ -141,7 +141,7 @@ export function CertificateManager({
         setGenerationResults(data.results || []);
         if (data.certificates) setCerts(data.certificates);
         if (data.stats) setStats(data.stats);
-        setWorkflowStep(5); // Go to distribution step
+        setWorkflowStep(5);
         router.refresh();
       }
     } catch (err) {
@@ -179,171 +179,147 @@ export function CertificateManager({
 
   return (
     <div className="space-y-6">
-      {/* Required UI Header Card */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+      <Card className="p-5 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="font-mono text-xs font-bold text-emerald-400 uppercase tracking-widest">
-                Certify HackerRank Integration
-              </span>
-              <span className="text-xs text-slate-500">•</span>
-              <span className="text-xs text-slate-400 font-mono">Provider: certify-hackerrank.vercel.app</span>
+            <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+              <span className="font-mono font-medium text-[var(--accent)]">Certify Integration</span>
+              <span>•</span>
+              <span className="font-mono">certify-hackerrank.vercel.app</span>
             </div>
-            <h2 className="text-2xl font-black text-white tracking-tight">CERTIFICATES</h2>
+            <h2 className="text-lg font-semibold text-[var(--text-main)] mt-0.5">Certificates</h2>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Button size="sm" variant="outline" onClick={handleDownloadCsv}>
-              <Download className="w-3.5 h-3.5 mr-1.5" />
-              Download CSV
+          <Button size="sm" variant="outline" onClick={handleDownloadCsv}>
+            <Download className="w-3.5 h-3.5" />
+            Export CSV
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="p-4 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)] flex flex-col justify-between gap-4">
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-sm font-medium text-[var(--text-main)] flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-[var(--success)]" />
+                  Participation Certificates
+                </span>
+                <Badge variant="success">{stats.participationGenerated} issued</Badge>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 text-center py-2.5 bg-[var(--bg-surface)] rounded-md border border-[var(--border)] text-xs">
+                <div>
+                  <span className="text-[11px] text-[var(--text-secondary)] block">Eligible</span>
+                  <span className="font-mono font-semibold text-[var(--text-main)] text-sm">{stats.participationEligible}</span>
+                </div>
+                <div>
+                  <span className="text-[11px] text-[var(--text-secondary)] block">Generated</span>
+                  <span className="font-mono font-semibold text-[var(--success)] text-sm">{stats.participationGenerated}</span>
+                </div>
+                <div>
+                  <span className="text-[11px] text-[var(--text-secondary)] block">Distributed</span>
+                  <span className="font-mono font-semibold text-[var(--accent)] text-sm">{stats.participationDistributed}</span>
+                </div>
+              </div>
+            </div>
+
+            <Button size="sm" variant="primary" className="w-full" onClick={() => openWorkflow('participation')}>
+              Generate Participation Certificates
+            </Button>
+          </div>
+
+          <div className="p-4 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)] flex flex-col justify-between gap-4">
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-sm font-medium text-[var(--text-main)] flex items-center gap-2">
+                  <Award className="w-4 h-4 text-[var(--warning)]" />
+                  Winner Certificates
+                </span>
+                <Badge variant="warning">{stats.winnersGenerated} issued</Badge>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 text-center py-2.5 bg-[var(--bg-surface)] rounded-md border border-[var(--border)] text-xs">
+                <div>
+                  <span className="text-[11px] text-[var(--text-secondary)] block">Eligible</span>
+                  <span className="font-mono font-semibold text-[var(--text-main)] text-sm">{stats.winnersEligible}</span>
+                </div>
+                <div>
+                  <span className="text-[11px] text-[var(--text-secondary)] block">Generated</span>
+                  <span className="font-mono font-semibold text-[var(--warning)] text-sm">{stats.winnersGenerated}</span>
+                </div>
+                <div>
+                  <span className="text-[11px] text-[var(--text-secondary)] block">Distributed</span>
+                  <span className="font-mono font-semibold text-[var(--accent)] text-sm">{stats.winnersDistributed}</span>
+                </div>
+              </div>
+            </div>
+
+            <Button size="sm" variant="secondary" className="w-full" onClick={() => openWorkflow('winner')}>
+              Generate Winner Certificates
             </Button>
           </div>
         </div>
+      </Card>
 
-        {/* Exact Metric Rows */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Participation Metric Card */}
-          <div className="p-5 rounded-xl bg-slate-950 border border-slate-800/90 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-sm font-bold text-white flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                  Participation Certificates
-                </span>
-                <span className="text-xs font-mono text-emerald-400 font-bold bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800">
-                  {stats.participationGenerated} Issued
-                </span>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 text-center py-2 bg-slate-900/60 rounded-lg border border-slate-800 text-xs">
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Eligible</span>
-                  <span className="font-mono font-bold text-slate-200 text-sm">{stats.participationEligible}</span>
-                </div>
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Generated</span>
-                  <span className="font-mono font-bold text-emerald-400 text-sm">{stats.participationGenerated}</span>
-                </div>
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Distributed</span>
-                  <span className="font-mono font-bold text-cyan-400 text-sm">{stats.participationDistributed}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-4 pt-3 border-t border-slate-800/80">
-              <Button size="sm" variant="primary" className="w-full" onClick={() => openWorkflow('participation')}>
-                Generate Participation Certificates
-              </Button>
-            </div>
-          </div>
-
-          {/* Winner Metric Card */}
-          <div className="p-5 rounded-xl bg-slate-950 border border-slate-800/90 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-sm font-bold text-white flex items-center gap-2">
-                  <Award className="w-4 h-4 text-amber-400" />
-                  Winner Certificates
-                </span>
-                <span className="text-xs font-mono text-amber-400 font-bold bg-amber-950/80 px-2 py-0.5 rounded border border-amber-800">
-                  {stats.winnersGenerated} Issued
-                </span>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 text-center py-2 bg-slate-900/60 rounded-lg border border-slate-800 text-xs">
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Eligible</span>
-                  <span className="font-mono font-bold text-slate-200 text-sm">{stats.winnersEligible}</span>
-                </div>
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Generated</span>
-                  <span className="font-mono font-bold text-amber-400 text-sm">{stats.winnersGenerated}</span>
-                </div>
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Distributed</span>
-                  <span className="font-mono font-bold text-cyan-400 text-sm">{stats.winnersDistributed}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-4 pt-3 border-t border-slate-800/80">
-              <Button size="sm" variant="secondary" className="w-full border-amber-500/30 text-amber-300 hover:text-white" onClick={() => openWorkflow('winner')}>
-                Generate Winner Certificates
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Generated Certificate Records Table */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-          <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+      <Card className="overflow-hidden">
+        <div className="p-4 border-b border-[var(--border)] flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-[var(--text-main)]">
             Issued Certificate Records ({certs.length})
           </h3>
-          <span className="text-xs text-slate-400">Integrated with Certify HackerRank</span>
+          <span className="text-xs text-[var(--text-secondary)]">Verified registry</span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-950 text-slate-400 border-b border-slate-800">
+            <thead className="bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-b border-[var(--border)]">
               <tr>
-                <th className="p-3">Unique Certificate ID</th>
-                <th className="p-3">Recipient Name</th>
-                <th className="p-3">Type</th>
-                <th className="p-3">Generated Date</th>
-                <th className="p-3">Status</th>
-                <th className="p-3 text-right">Certificate Actions</th>
+                <th className="p-3 font-medium">Certificate ID</th>
+                <th className="p-3 font-medium">Recipient</th>
+                <th className="p-3 font-medium">Type</th>
+                <th className="p-3 font-medium">Issued Date</th>
+                <th className="p-3 font-medium">Status</th>
+                <th className="p-3 text-right font-medium">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800">
+            <tbody className="divide-y divide-[var(--border)]">
               {certs.map((c) => (
-                <tr key={c.id} className="hover:bg-slate-800/40">
-                  <td className="p-3 font-mono font-bold text-emerald-400">{c.id}</td>
-                  <td className="p-3 font-semibold text-white">
+                <tr key={c.id} className="hover:bg-[var(--bg-subtle)] transition-colors">
+                  <td className="p-3 font-mono font-medium text-[var(--accent)]">{c.id}</td>
+                  <td className="p-3 font-medium text-[var(--text-main)]">
                     {c.recipient_name}
                     {c.recipient_email && (
-                      <span className="text-[10px] text-slate-400 block font-mono">{c.recipient_email}</span>
+                      <span className="text-[11px] text-[var(--text-secondary)] block font-mono font-normal">
+                        {c.recipient_email}
+                      </span>
                     )}
                   </td>
                   <td className="p-3">
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                        c.certificate_type === 'winner'
-                          ? 'bg-amber-950 text-amber-300 border border-amber-800'
-                          : 'bg-emerald-950 text-emerald-300 border border-emerald-800'
-                      }`}
-                    >
+                    <Badge variant={c.certificate_type === 'winner' ? 'warning' : 'success'}>
                       {c.certificate_type}
-                    </span>
+                    </Badge>
                   </td>
-                  <td className="p-3 font-mono text-slate-400">
+                  <td className="p-3 font-mono text-[var(--text-secondary)]">
                     {new Date(c.generated_at).toLocaleDateString()}
                   </td>
                   <td className="p-3">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-800 text-slate-300">
-                      {c.status}
-                    </span>
+                    <Badge variant="default">{c.status}</Badge>
                   </td>
                   <td className="p-3 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <a
-                        href={`/api/certificates/${c.id}/download`}
-                        download
-                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-white rounded text-xs font-semibold"
-                      >
-                        <Download className="w-3 h-3 text-emerald-400" />
-                        <span>PDF</span>
+                    <div className="flex items-center justify-end gap-1.5">
+                      <a href={`/api/certificates/${c.id}/download`} download>
+                        <Button size="sm" variant="outline">
+                          <Download className="w-3 h-3" />
+                          PDF
+                        </Button>
                       </a>
                       <a
                         href={`https://certify-hackerrank.vercel.app/verify/${c.id}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 px-2 py-1 bg-slate-950 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white rounded text-xs"
                       >
-                        <ExternalLink className="w-3 h-3" />
+                        <Button size="sm" variant="ghost">
+                          <ExternalLink className="w-3 h-3" />
+                        </Button>
                       </a>
                     </div>
                   </td>
@@ -352,29 +328,27 @@ export function CertificateManager({
             </tbody>
           </table>
         </div>
-      </div>
+      </Card>
 
-      {/* 5-Step Generator Wizard Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
-          <div className="bg-slate-900 border border-slate-700/80 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-6">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+          <Card className="max-w-2xl w-full p-5 space-y-5">
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <div>
-                <span className="font-mono text-xs font-bold text-emerald-400 uppercase tracking-widest">
-                  Certify HackerRank Workflow
-                </span>
-                <h3 className="text-lg font-black text-white mt-0.5">
+                <span className="text-xs font-medium text-[var(--accent)]">Certificate Workflow</span>
+                <h3 className="text-base font-semibold text-[var(--text-main)] mt-0.5">
                   Generate {certType === 'winner' ? 'Winner' : 'Participation'} Certificates
                 </h3>
               </div>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white">
-                <X className="w-5 h-5" />
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="text-[var(--text-secondary)] hover:text-[var(--text-main)] p-1"
+              >
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Workflow Breadcrumb Indicator */}
-            <div className="flex items-center justify-between text-xs border-b border-slate-800/80 pb-3">
+            <div className="flex items-center justify-between text-xs border-b border-[var(--border)] pb-3">
               {[
                 { step: 1, label: 'Type' },
                 { step: 2, label: 'Select' },
@@ -382,21 +356,21 @@ export function CertificateManager({
                 { step: 4, label: 'Generate' },
                 { step: 5, label: 'Distribute' },
               ].map((s) => (
-                <div key={s.step} className="flex items-center gap-1">
+                <div key={s.step} className="flex items-center gap-1.5">
                   <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center font-bold text-[10px] ${
+                    className={`w-5 h-5 rounded-full flex items-center justify-center font-medium text-[11px] border ${
                       workflowStep === s.step
-                        ? 'bg-emerald-500 text-black'
+                        ? 'bg-[var(--primary)] text-[var(--primary-fg)] border-[var(--primary)]'
                         : workflowStep > s.step
-                        ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
-                        : 'bg-slate-800 text-slate-500'
+                        ? 'bg-[var(--bg-subtle)] text-[var(--success)] border-[var(--border)]'
+                        : 'bg-[var(--bg-page)] text-[var(--text-muted)] border-[var(--border)]'
                     }`}
                   >
-                    {workflowStep > s.step ? '✓' : s.step}
+                    {workflowStep > s.step ? <Check className="w-3 h-3" /> : s.step}
                   </span>
                   <span
-                    className={`font-semibold ${
-                      workflowStep === s.step ? 'text-white' : 'text-slate-500'
+                    className={`font-medium ${
+                      workflowStep === s.step ? 'text-[var(--text-main)]' : 'text-[var(--text-secondary)]'
                     }`}
                   >
                     {s.label}
@@ -405,56 +379,52 @@ export function CertificateManager({
               ))}
             </div>
 
-            {/* STEP 1: SELECT CERTIFICATE TYPE */}
             {workflowStep === 1 && (
               <div className="space-y-4">
-                <p className="text-xs text-slate-400">
-                  Select the credential grade according to the handbook policy.
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Select the credential tier to issue.
                 </p>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
                     type="button"
                     onClick={() => setCertType('participation')}
-                    className={`p-4 rounded-xl border text-left transition-all ${
+                    className={`p-4 rounded-lg border text-left transition-colors ${
                       certType === 'participation'
-                        ? 'bg-emerald-950/40 border-emerald-500 ring-1 ring-emerald-500'
-                        : 'bg-slate-950 border-slate-800'
+                        ? 'bg-[var(--bg-subtle)] border-[var(--accent)] ring-1 ring-[var(--accent)]'
+                        : 'bg-[var(--bg-surface)] border-[var(--border)]'
                     }`}
                   >
-                    <ShieldCheck className="w-6 h-6 text-emerald-400 mb-2" />
-                    <h4 className="font-bold text-white text-sm">Participation</h4>
-                    <p className="text-xs text-slate-400 mt-1">
-                      Conferred upon students who attended and made a verified submission.
+                    <ShieldCheck className="w-5 h-5 text-[var(--success)] mb-2" />
+                    <h4 className="font-medium text-[var(--text-main)] text-sm">Participation</h4>
+                    <p className="text-xs text-[var(--text-secondary)] mt-1">
+                      Awarded to students who attended and made a verified submission.
                     </p>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setCertType('winner')}
-                    className={`p-4 rounded-xl border text-left transition-all ${
+                    className={`p-4 rounded-lg border text-left transition-colors ${
                       certType === 'winner'
-                        ? 'bg-amber-950/40 border-amber-500 ring-1 ring-amber-500'
-                        : 'bg-slate-950 border-slate-800'
+                        ? 'bg-[var(--bg-subtle)] border-[var(--accent)] ring-1 ring-[var(--accent)]'
+                        : 'bg-[var(--bg-surface)] border-[var(--border)]'
                     }`}
                   >
-                    <Award className="w-6 h-6 text-amber-400 mb-2" />
-                    <h4 className="font-bold text-white text-sm">Top Winner</h4>
-                    <p className="text-xs text-slate-400 mt-1">
-                      Conferred upon top-ranked competitors with rank and score badges.
+                    <Award className="w-5 h-5 text-[var(--warning)] mb-2" />
+                    <h4 className="font-medium text-[var(--text-main)] text-sm">Top Winner</h4>
+                    <p className="text-xs text-[var(--text-secondary)] mt-1">
+                      Awarded to top-ranked competitors with rank and score details.
                     </p>
                   </button>
                 </div>
               </div>
             )}
 
-            {/* STEP 2: SELECT PARTICIPANTS / WINNERS */}
             {workflowStep === 2 && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs text-slate-400">
-                    Select eligible recipients for bulk generation:
-                  </p>
+                  <p className="text-xs text-[var(--text-secondary)]">Select recipients for generation:</p>
                   <button
                     type="button"
                     onClick={() =>
@@ -464,125 +434,133 @@ export function CertificateManager({
                           : participants.map((p) => p.id)
                       )
                     }
-                    className="text-xs font-semibold text-emerald-400 hover:underline"
+                    className="text-xs font-medium text-[var(--accent)] hover:underline"
                   >
                     Toggle All
                   </button>
                 </div>
 
-                <div className="max-h-60 overflow-y-auto space-y-1.5 p-2 bg-slate-950 rounded-xl border border-slate-800">
+                <div className="max-h-60 overflow-y-auto space-y-1 p-2 bg-[var(--bg-subtle)] rounded-lg border border-[var(--border)]">
                   {certType === 'winner'
                     ? winners.map((w) => (
                         <label
                           key={w.id}
-                          className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-900 cursor-pointer text-xs"
+                          className="flex items-center justify-between p-2 rounded-md hover:bg-[var(--bg-surface)] cursor-pointer text-xs"
                         >
                           <div className="flex items-center gap-2">
                             <input
                               type="checkbox"
                               checked={selectedRecipientIds.includes(w.id)}
                               onChange={() => handleToggleRecipient(w.id)}
-                              className="w-4 h-4 text-emerald-500 rounded"
+                              className="w-4 h-4 accent-[var(--primary)]"
                             />
-                            <span className="font-bold text-amber-400">Rank #{w.rank}</span>
-                            <span className="text-white font-semibold">{w.name}</span>
+                            <Badge variant="warning">Rank #{w.rank}</Badge>
+                            <span className="text-[var(--text-main)] font-medium">{w.name}</span>
                           </div>
-                          <span className="font-mono text-slate-400 text-[10px]">{w.hacker_rank_email}</span>
+                          <span className="font-mono text-[var(--text-secondary)] text-[11px]">
+                            {w.hacker_rank_email}
+                          </span>
                         </label>
                       ))
                     : participants.map((p) => (
                         <label
                           key={p.id}
-                          className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-900 cursor-pointer text-xs"
+                          className="flex items-center justify-between p-2 rounded-md hover:bg-[var(--bg-surface)] cursor-pointer text-xs"
                         >
                           <div className="flex items-center gap-2">
                             <input
                               type="checkbox"
                               checked={selectedRecipientIds.includes(p.id)}
                               onChange={() => handleToggleRecipient(p.id)}
-                              className="w-4 h-4 text-emerald-500 rounded"
+                              className="w-4 h-4 accent-[var(--primary)]"
                             />
-                            <span className="text-white font-semibold">{p.name}</span>
+                            <span className="text-[var(--text-main)] font-medium">{p.name}</span>
                           </div>
-                          <span className="font-mono text-slate-400 text-[10px]">{p.hacker_rank_email}</span>
+                          <span className="font-mono text-[var(--text-secondary)] text-[11px]">
+                            {p.hacker_rank_email}
+                          </span>
                         </label>
                       ))}
 
                   {((certType === 'winner' && winners.length === 0) ||
                     (certType === 'participation' && participants.length === 0)) && (
-                    <div className="p-4 text-center text-xs text-slate-400">
-                      No saved {certType} records yet. Default mock recipients will be generated.
+                    <div className="p-4 text-center text-xs text-[var(--text-secondary)]">
+                      No saved {certType} records yet. A sample recipient will be used.
                     </div>
                   )}
                 </div>
               </div>
             )}
 
-            {/* STEP 3: PREVIEW CERTIFICATE TEMPLATE */}
             {workflowStep === 3 && (
-              <div className="space-y-4">
-                <div className="p-6 rounded-xl bg-[#060912] border border-amber-500/40 text-center space-y-3 shadow-inner relative overflow-hidden">
-                  <div className="absolute top-2 right-2 text-[10px] font-mono font-bold text-emerald-400 bg-emerald-950/90 px-2 py-0.5 rounded border border-emerald-800">
-                    CERTIFY HACKERRANK VERIFIED
-                  </div>
-
-                  <span className="text-[10px] font-mono tracking-widest text-amber-300 uppercase block">
-                    CAMPUS CREW OS & CERTIFY HACKERRANK
-                  </span>
-                  <h4 className="text-lg font-black text-white">
-                    {certType === 'winner' ? 'CERTIFICATE OF EXCELLENCE' : 'CERTIFICATE OF PARTICIPATION'}
-                  </h4>
-                  <p className="text-[11px] text-slate-400 italic">This credential is proudly conferred upon</p>
-                  <p className="text-xl font-black text-amber-300">{previewRecipient.name}</p>
-                  <p className="text-xs text-slate-300">
-                    for completing technical assessments in <strong>{event.title}</strong>
-                  </p>
-                  <div className="pt-2 flex items-center justify-center gap-3 text-[10px] font-mono text-slate-400">
-                    <span>Date: {new Date(event.start_date).toLocaleDateString()}</span>
-                    <span>•</span>
-                    <span>ID: HRC-{event.event_code}-PREVIEW</span>
-                  </div>
+              <div className="p-6 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)] text-center space-y-2.5">
+                <div className="flex justify-center">
+                  <Badge variant="success">Verified Preview</Badge>
+                </div>
+                <p className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-secondary)]">
+                  Campus Crew OS Credential
+                </p>
+                <h4 className="text-base font-semibold text-[var(--text-main)]">
+                  {certType === 'winner' ? 'Certificate of Excellence' : 'Certificate of Participation'}
+                </h4>
+                <p className="text-xs text-[var(--text-secondary)]">Presented to</p>
+                <p className="text-lg font-semibold text-[var(--primary)] dark:text-[var(--accent)]">
+                  {previewRecipient.name}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  for completing assessments in <strong className="text-[var(--text-main)]">{event.title}</strong>
+                </p>
+                <div className="pt-2 flex items-center justify-center gap-3 text-[11px] font-mono text-[var(--text-muted)]">
+                  <span>{new Date(event.start_date).toLocaleDateString()}</span>
+                  <span>•</span>
+                  <span>ID: HRC-{event.event_code}-PREVIEW</span>
                 </div>
               </div>
             )}
 
-            {/* STEP 4: GENERATION IN PROGRESS / SUMMARY */}
             {workflowStep === 4 && (
-              <div className="text-center py-6 space-y-4">
-                <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto text-emerald-400">
-                  <Sparkles className="w-7 h-7" />
+              <div className="text-center py-6 space-y-3">
+                <div className="w-10 h-10 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)] flex items-center justify-center mx-auto text-[var(--success)]">
+                  <Award className="w-5 h-5" />
                 </div>
-                <h4 className="text-base font-bold text-white">Ready to Execute Bulk Generation</h4>
-                <p className="text-xs text-slate-300 max-w-sm mx-auto">
-                  Generating {selectedRecipientIds.length || 1} certificates using the Certify HackerRank integration provider and updating the database.
+                <h4 className="text-base font-semibold text-[var(--text-main)]">Ready to Generate</h4>
+                <p className="text-xs text-[var(--text-secondary)] max-w-sm mx-auto">
+                  Generating {selectedRecipientIds.length || 1} certificate(s) and updating the verified registry.
                 </p>
               </div>
             )}
 
-            {/* STEP 5: DISTRIBUTION & COMPLETED */}
             {workflowStep === 5 && (
               <div className="space-y-4">
-                <div className="p-4 bg-emerald-950/60 border border-emerald-800 rounded-xl text-xs text-emerald-200 flex items-center gap-2">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                <div
+                  className="p-3 rounded-lg border text-xs flex items-center gap-2"
+                  style={{
+                    borderColor: 'color-mix(in srgb, var(--success) 30%, transparent)',
+                    backgroundColor: 'color-mix(in srgb, var(--success) 10%, transparent)',
+                    color: 'var(--success)',
+                  }}
+                >
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>
-                    Successfully generated and registered {generationResults.length || 1} certificates in Campus Crew OS!
+                    Successfully generated {generationResults.length || 1} certificate(s).
                   </span>
                 </div>
 
-                <div className="max-h-48 overflow-y-auto space-y-1.5 p-2 bg-slate-950 rounded-xl border border-slate-800 text-xs">
+                <div className="max-h-48 overflow-y-auto space-y-1.5 p-2 bg-[var(--bg-subtle)] rounded-lg border border-[var(--border)] text-xs">
                   {generationResults.map((res, i) => (
-                    <div key={i} className="flex items-center justify-between p-2 rounded bg-slate-900">
+                    <div
+                      key={i}
+                      className="flex items-center justify-between p-2 rounded-md bg-[var(--bg-surface)] border border-[var(--border)]"
+                    >
                       <div>
-                        <span className="font-bold text-white block">{res.recipientName}</span>
-                        <span className="font-mono text-[10px] text-emerald-400">{res.certificateId}</span>
+                        <span className="font-medium text-[var(--text-main)] block">{res.recipientName}</span>
+                        <span className="font-mono text-[11px] text-[var(--text-secondary)]">{res.certificateId}</span>
                       </div>
-                      <a
-                        href={res.certificateUrl}
-                        download
-                        className="px-2 py-1 bg-emerald-500 hover:bg-emerald-400 text-black font-bold rounded text-[11px] inline-flex items-center gap-1"
-                      >
-                        <Download className="w-3 h-3" />
-                        Download
+                      <a href={res.certificateUrl} download>
+                        <Button size="sm" variant="primary">
+                          <Download className="w-3 h-3" />
+                          Download
+                        </Button>
                       </a>
                     </div>
                   ))}
@@ -590,15 +568,10 @@ export function CertificateManager({
               </div>
             )}
 
-            {/* Modal Footer Controls */}
-            <div className="flex items-center justify-between pt-4 border-t border-slate-800">
+            <div className="flex items-center justify-between pt-4 border-t border-[var(--border)]">
               {workflowStep > 1 && workflowStep < 5 && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setWorkflowStep((prev) => (prev - 1) as any)}
-                >
-                  <ArrowLeft className="w-3.5 h-3.5 mr-1" />
+                <Button size="sm" variant="outline" onClick={() => setWorkflowStep((prev) => (prev - 1) as 1 | 2 | 3 | 4 | 5)}>
+                  <ArrowLeft className="w-3.5 h-3.5" />
                   Back
                 </Button>
               )}
@@ -608,22 +581,16 @@ export function CertificateManager({
                   size="sm"
                   variant="primary"
                   className="ml-auto"
-                  onClick={() => setWorkflowStep((prev) => (prev + 1) as any)}
+                  onClick={() => setWorkflowStep((prev) => (prev + 1) as 1 | 2 | 3 | 4 | 5)}
                 >
                   Continue
-                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </Button>
               )}
 
               {workflowStep === 4 && (
-                <Button
-                  size="md"
-                  variant="primary"
-                  className="ml-auto"
-                  isLoading={loading}
-                  onClick={handleGenerate}
-                >
-                  Execute Certificate Generation
+                <Button size="md" variant="primary" className="ml-auto" isLoading={loading} onClick={handleGenerate}>
+                  Generate Certificates
                 </Button>
               )}
 
@@ -641,7 +608,7 @@ export function CertificateManager({
                 </Button>
               )}
             </div>
-          </div>
+          </Card>
         </div>
       )}
     </div>

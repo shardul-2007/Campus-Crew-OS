@@ -2,7 +2,9 @@ import React from 'react';
 import { requirePageAuth } from '@/lib/auth/session';
 import { db } from '@/lib/db/store';
 import { AppShell } from '@/components/layout/AppShell';
-import { Building2, MapPin, Users, Calendar } from 'lucide-react';
+import { PageHeader } from '@/components/ui/page-header';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
 export default async function CollegeAnalyticsPage() {
   await requirePageAuth(['analyst', 'admin', 'program_manager']);
@@ -15,70 +17,67 @@ export default async function CollegeAnalyticsPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-black text-white">College Chapter Analytics</h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Compare campus engagement, active chapters, and student retention across Indian universities.
-          </p>
+        <PageHeader
+          breadcrumb="Admin / Analytics / Colleges"
+          title="College Chapter Analytics"
+          description="Compare campus engagement, active chapters, and student retention across institutions."
+        />
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Card className="p-4">
+            <span className="text-xs text-[var(--text-secondary)]">Active Campuses (3+ Events)</span>
+            <p className="text-2xl font-semibold font-mono text-[var(--success)] mt-1">{activeCount}</p>
+          </Card>
+          <Card className="p-4">
+            <span className="text-xs text-[var(--text-secondary)]">Returning Campuses (2 Events)</span>
+            <p className="text-2xl font-semibold font-mono text-[var(--accent)] mt-1">{returningCount}</p>
+          </Card>
+          <Card className="p-4">
+            <span className="text-xs text-[var(--text-secondary)]">New Onboarding Campuses</span>
+            <p className="text-2xl font-semibold font-mono text-[var(--warning)] mt-1">{newCount}</p>
+          </Card>
         </div>
 
-        {/* Top Summary Cards */}
-        <div className="grid grid-cols-3 gap-4">
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
-            <span className="text-[10px] uppercase font-bold text-slate-400">Active Campuses (3+ Events)</span>
-            <p className="text-2xl font-black font-mono text-emerald-400 mt-1">{activeCount}</p>
-          </div>
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
-            <span className="text-[10px] uppercase font-bold text-slate-400">Returning Campuses (2 Events)</span>
-            <p className="text-2xl font-black font-mono text-cyan-400 mt-1">{returningCount}</p>
-          </div>
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
-            <span className="text-[10px] uppercase font-bold text-slate-400">New Onboarding Campuses</span>
-            <p className="text-2xl font-black font-mono text-amber-400 mt-1">{newCount}</p>
-          </div>
-        </div>
-
-        {/* Detailed Table */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+        <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-950 text-slate-400 border-b border-slate-800">
+              <thead className="bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-b border-[var(--border)]">
                 <tr>
-                  <th className="p-3">College Name</th>
-                  <th className="p-3">Location</th>
-                  <th className="p-3">Events Hosted</th>
-                  <th className="p-3">Total Participants</th>
-                  <th className="p-3">Completion Rate</th>
-                  <th className="p-3">Repeat Participants</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Last Event</th>
+                  <th className="p-3 font-medium">College Name</th>
+                  <th className="p-3 font-medium">Location</th>
+                  <th className="p-3 font-medium">Events</th>
+                  <th className="p-3 font-medium">Participants</th>
+                  <th className="p-3 font-medium">Completion</th>
+                  <th className="p-3 font-medium">Repeat</th>
+                  <th className="p-3 font-medium">Status</th>
+                  <th className="p-3 font-medium">Last Event</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800">
+              <tbody className="divide-y divide-[var(--border)]">
                 {collegeStats.map((col) => (
-                  <tr key={col.id} className="hover:bg-slate-800/40">
-                    <td className="p-3 font-semibold text-white">{col.name}</td>
-                    <td className="p-3 text-slate-300">
+                  <tr key={col.id} className="hover:bg-[var(--bg-subtle)] transition-colors">
+                    <td className="p-3 font-medium text-[var(--text-main)]">{col.name}</td>
+                    <td className="p-3 text-[var(--text-secondary)]">
                       {col.city}, {col.state}
                     </td>
-                    <td className="p-3 font-mono font-bold text-slate-200">{col.events_count}</td>
-                    <td className="p-3 font-mono text-cyan-400">{col.participants_count}</td>
-                    <td className="p-3 font-mono text-emerald-400">{col.completion_rate}%</td>
-                    <td className="p-3 font-mono text-purple-400">{col.repeat_participants}</td>
+                    <td className="p-3 font-mono font-medium text-[var(--text-main)]">{col.events_count}</td>
+                    <td className="p-3 font-mono text-[var(--accent)]">{col.participants_count}</td>
+                    <td className="p-3 font-mono text-[var(--success)]">{col.completion_rate}%</td>
+                    <td className="p-3 font-mono text-[var(--text-secondary)]">{col.repeat_participants}</td>
                     <td className="p-3">
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                      <Badge
+                        variant={
                           col.status === 'active'
-                            ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                            ? 'success'
                             : col.status === 'new'
-                            ? 'bg-amber-950 text-amber-300 border border-amber-800'
-                            : 'bg-cyan-950 text-cyan-300 border border-cyan-800'
-                        }`}
+                            ? 'warning'
+                            : 'info'
+                        }
                       >
                         {col.status}
-                      </span>
+                      </Badge>
                     </td>
-                    <td className="p-3 font-mono text-slate-400">
+                    <td className="p-3 font-mono text-[var(--text-secondary)]">
                       {new Date(col.last_event_date).toLocaleDateString()}
                     </td>
                   </tr>
@@ -86,7 +85,7 @@ export default async function CollegeAnalyticsPage() {
               </tbody>
             </table>
           </div>
-        </div>
+        </Card>
       </div>
     </AppShell>
   );

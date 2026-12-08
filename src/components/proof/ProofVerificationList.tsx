@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
 import { EventProof } from '@/types/database';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { verifyProofAction } from '@/lib/actions/proof';
-import { Check, X, RefreshCw, Eye, Image as ImageIcon } from 'lucide-react';
+import { Check, X, Image as ImageIcon } from 'lucide-react';
 
 interface Props {
   initialProofs: EventProof[];
@@ -30,14 +31,15 @@ export function ProofVerificationList({ initialProofs }: Props) {
 
   return (
     <div className="space-y-4">
-      {/* Filters */}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {(['all', 'pending', 'approved', 'rejected'] as const).map((st) => (
           <button
             key={st}
             onClick={() => setFilter(st)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition-all ${
-              filter === st ? 'bg-emerald-500 text-black' : 'bg-slate-900 text-slate-400 hover:text-white'
+            className={`px-3 py-1.5 rounded-md text-xs font-medium capitalize transition-colors border ${
+              filter === st
+                ? 'bg-[var(--primary)] text-[var(--primary-fg)] border-[var(--primary)]'
+                : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border)] hover:text-[var(--text-main)]'
             }`}
           >
             {st} ({st === 'all' ? proofs.length : proofs.filter((p) => p.verification_status === st).length})
@@ -45,71 +47,72 @@ export function ProofVerificationList({ initialProofs }: Props) {
         ))}
       </div>
 
-      {/* Proof Table */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-950 text-slate-400 border-b border-slate-800">
+            <thead className="bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-b border-[var(--border)]">
               <tr>
-                <th className="p-3">File Name</th>
-                <th className="p-3">Proof Type</th>
-                <th className="p-3">Uploaded By</th>
-                <th className="p-3">Date</th>
-                <th className="p-3">Status</th>
-                <th className="p-3">Reviewer</th>
-                <th className="p-3 text-right">Verification Actions</th>
+                <th className="p-3 font-medium">File Name</th>
+                <th className="p-3 font-medium">Proof Type</th>
+                <th className="p-3 font-medium">Uploaded By</th>
+                <th className="p-3 font-medium">Date</th>
+                <th className="p-3 font-medium">Status</th>
+                <th className="p-3 font-medium">Reviewer</th>
+                <th className="p-3 text-right font-medium">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800">
+            <tbody className="divide-y divide-[var(--border)]">
               {filtered.map((p) => (
-                <tr key={p.id} className="hover:bg-slate-800/40">
+                <tr key={p.id} className="hover:bg-[var(--bg-subtle)] transition-colors">
                   <td className="p-3">
                     <button
                       onClick={() => setPreviewProof(p)}
-                      className="font-bold text-white hover:text-emerald-400 flex items-center gap-1.5 text-left"
+                      className="font-medium text-[var(--text-main)] hover:text-[var(--accent)] flex items-center gap-1.5 text-left"
                     >
-                      <ImageIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <ImageIcon className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
                       <span className="truncate max-w-[200px]">{p.file_name}</span>
                     </button>
-                    <span className="text-[10px] text-slate-400 block truncate max-w-[220px]">
-                      {p.description}
-                    </span>
+                    {p.description && (
+                      <span className="text-[11px] text-[var(--text-secondary)] block truncate max-w-[220px]">
+                        {p.description}
+                      </span>
+                    )}
                   </td>
-                  <td className="p-3 capitalize font-mono text-slate-300">
+                  <td className="p-3 capitalize font-mono text-[var(--text-secondary)]">
                     {p.proof_type.replace('_', ' ')}
                   </td>
-                  <td className="p-3 text-slate-300 font-medium">{p.uploaded_by_name || 'Ambassador'}</td>
-                  <td className="p-3 font-mono text-slate-400">{new Date(p.created_at).toLocaleDateString()}</td>
-                  <td className="p-3">
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        p.verification_status === 'approved'
-                          ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
-                          : p.verification_status === 'rejected'
-                          ? 'bg-rose-950 text-rose-300 border border-rose-800'
-                          : 'bg-amber-950 text-amber-300 border border-amber-800'
-                      }`}
-                    >
-                      {p.verification_status.toUpperCase()}
-                    </span>
+                  <td className="p-3 text-[var(--text-main)] font-medium">{p.uploaded_by_name || 'Member'}</td>
+                  <td className="p-3 font-mono text-[var(--text-secondary)]">
+                    {new Date(p.created_at).toLocaleDateString()}
                   </td>
-                  <td className="p-3 text-slate-400">{p.reviewed_by_name || '—'}</td>
+                  <td className="p-3">
+                    <Badge
+                      variant={
+                        p.verification_status === 'approved'
+                          ? 'success'
+                          : p.verification_status === 'rejected'
+                          ? 'danger'
+                          : 'warning'
+                      }
+                    >
+                      {p.verification_status}
+                    </Badge>
+                  </td>
+                  <td className="p-3 text-[var(--text-secondary)]">{p.reviewed_by_name || '—'}</td>
                   <td className="p-3 text-right">
                     <div className="flex items-center justify-end gap-1.5">
                       <Button
                         size="sm"
-                        variant="primary"
-                        className="h-7 text-xs px-2"
+                        variant="success"
                         disabled={p.verification_status === 'approved'}
                         onClick={() => handleAction(p.id, 'approved')}
                       >
-                        <Check className="w-3 h-3 mr-1" />
+                        <Check className="w-3 h-3" />
                         Approve
                       </Button>
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-7 text-xs px-2"
                         onClick={() => handleAction(p.id, 'replacement_requested')}
                       >
                         Replace
@@ -117,11 +120,10 @@ export function ProofVerificationList({ initialProofs }: Props) {
                       <Button
                         size="sm"
                         variant="danger"
-                        className="h-7 text-xs px-2"
                         disabled={p.verification_status === 'rejected'}
                         onClick={() => handleAction(p.id, 'rejected')}
                       >
-                        <X className="w-3 h-3 mr-1" />
+                        <X className="w-3 h-3" />
                         Reject
                       </Button>
                     </div>
@@ -131,31 +133,35 @@ export function ProofVerificationList({ initialProofs }: Props) {
             </tbody>
           </table>
         </div>
-      </div>
+      </Card>
 
-      {/* Simple Image/Document Preview Modal */}
       {previewProof && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="font-bold text-white text-sm">{previewProof.file_name}</h3>
-              <button onClick={() => setPreviewProof(null)} className="text-slate-400 hover:text-white">✕</button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+          <Card className="max-w-lg w-full p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+              <h3 className="font-semibold text-[var(--text-main)] text-sm">{previewProof.file_name}</h3>
+              <button
+                onClick={() => setPreviewProof(null)}
+                className="text-[var(--text-secondary)] hover:text-[var(--text-main)] p-1"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
-            <div className="p-6 rounded-xl bg-slate-950 border border-slate-800 text-center space-y-3">
-              <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto text-emerald-400">
-                <ImageIcon className="w-8 h-8" />
+            <div className="p-5 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)] text-center space-y-2.5">
+              <div className="w-10 h-10 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] flex items-center justify-center mx-auto text-[var(--accent)]">
+                <ImageIcon className="w-5 h-5" />
               </div>
-              <p className="text-xs text-slate-300">{previewProof.description}</p>
-              <span className="text-[10px] font-mono text-slate-500 block">
+              <p className="text-xs text-[var(--text-main)]">{previewProof.description}</p>
+              <span className="text-[11px] font-mono text-[var(--text-muted)] block">
                 MIME: {previewProof.mime_type} • Path: {previewProof.file_path}
               </span>
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end">
               <Button size="sm" variant="outline" onClick={() => setPreviewProof(null)}>
-                Close Preview
+                Close
               </Button>
             </div>
-          </div>
+          </Card>
         </div>
       )}
     </div>

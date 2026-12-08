@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Search, Award } from 'lucide-react';
 
 export function CertificateIssuePanel({ canIssue }: { canIssue: boolean }) {
@@ -35,7 +36,7 @@ export function CertificateIssuePanel({ canIssue }: { canIssue: boolean }) {
     });
     const j = await r.json();
     if (j.success) {
-      setMsg(`Issued certificate ${j.data.certificate_code}!`);
+      setMsg(`Issued certificate ${j.data.certificate_code}.`);
       setRecipientName('');
       setRecipientEmail('');
       setTitle('');
@@ -47,43 +48,47 @@ export function CertificateIssuePanel({ canIssue }: { canIssue: boolean }) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <form onSubmit={handleLookup} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5 text-xs">
-        <h2 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-          <Search className="w-4 h-4 text-emerald-500" /> Public Certificate Lookup
-        </h2>
-        <div className="flex gap-2">
-          <input
-            required
-            value={lookupCode}
-            onChange={(e) => setLookupCode(e.target.value)}
-            placeholder="Enter Certificate Code (e.g. CC-CERT-1)"
-            className="flex-1 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-mono"
-          />
-          <Button type="submit" size="sm" variant="primary">Verify</Button>
-        </div>
-      </form>
-
-      {canIssue && (
-        <form onSubmit={handleIssue} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5 text-xs">
-          <h2 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-            <Award className="w-4 h-4 text-cyan-500" /> Issue New Credential
+      <Card className="p-4">
+        <form onSubmit={handleLookup} className="space-y-2.5 text-xs">
+          <h2 className="font-semibold text-[var(--text-main)] flex items-center gap-1.5">
+            <Search className="w-3.5 h-3.5 text-[var(--text-secondary)]" /> Verify certificate by code
           </h2>
-          {msg && <p className="text-emerald-500 font-semibold">{msg}</p>}
-          <div className="grid grid-cols-2 gap-2">
-            <input required value={recipientName} onChange={(e) => setRecipientName(e.target.value)} placeholder="Recipient Name" className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800" />
-            <input value={recipientEmail} onChange={(e) => setRecipientEmail(e.target.value)} placeholder="Recipient Email" className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800" />
-            <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Certificate Title" className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800" />
-            <div className="flex gap-2">
-              <select value={certType} onChange={(e) => setCertType(e.target.value)} className="flex-1 px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-                <option value="achievement">Achievement</option>
-                <option value="winner">Winner</option>
-                <option value="participation">Participation</option>
-                <option value="completion">Completion</option>
-              </select>
-              <Button type="submit" size="sm" variant="primary">Issue</Button>
-            </div>
+          <div className="flex gap-2">
+            <input
+              required
+              value={lookupCode}
+              onChange={(e) => setLookupCode(e.target.value)}
+              placeholder="Enter certificate code (e.g. CC-CERT-1)"
+              className="ui-input font-mono text-xs flex-1"
+            />
+            <Button type="submit" size="sm" variant="primary">Verify</Button>
           </div>
         </form>
+      </Card>
+
+      {canIssue && (
+        <Card className="p-4">
+          <form onSubmit={handleIssue} className="space-y-2.5 text-xs">
+            <h2 className="font-semibold text-[var(--text-main)] flex items-center gap-1.5">
+              <Award className="w-3.5 h-3.5 text-[var(--text-secondary)]" /> Issue credential
+            </h2>
+            {msg && <p className="text-[var(--success)] font-medium">{msg}</p>}
+            <div className="grid grid-cols-2 gap-2">
+              <input required value={recipientName} onChange={(e) => setRecipientName(e.target.value)} placeholder="Recipient name" className="ui-input text-xs" />
+              <input value={recipientEmail} onChange={(e) => setRecipientEmail(e.target.value)} placeholder="Recipient email" className="ui-input text-xs" />
+              <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Certificate title" className="ui-input text-xs" />
+              <div className="flex gap-2">
+                <select value={certType} onChange={(e) => setCertType(e.target.value)} className="ui-input text-xs flex-1">
+                  <option value="achievement">Achievement</option>
+                  <option value="winner">Winner</option>
+                  <option value="participation">Participation</option>
+                  <option value="completion">Completion</option>
+                </select>
+                <Button type="submit" size="sm" variant="primary">Issue</Button>
+              </div>
+            </div>
+          </form>
+        </Card>
       )}
     </div>
   );

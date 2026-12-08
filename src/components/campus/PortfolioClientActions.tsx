@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Download, Share2, Edit3, Check } from 'lucide-react';
 
 interface Props {
@@ -75,40 +76,42 @@ export function PortfolioClientActions({ isOwner, portfolioUrl, exportPayload, i
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" onClick={handleShare}>
-          {copied ? <Check className="w-3.5 h-3.5 mr-1 text-emerald-500" /> : <Share2 className="w-3.5 h-3.5 mr-1" />}
-          {copied ? 'Link Copied' : 'Share Portfolio'}
+          {copied ? <Check className="w-3.5 h-3.5 text-[var(--success)]" /> : <Share2 className="w-3.5 h-3.5" />}
+          {copied ? 'Link copied' : 'Share portfolio'}
         </Button>
         <Button size="sm" variant="outline" onClick={() => window.print()}>
-          <Download className="w-3.5 h-3.5 mr-1" /> Print / Save PDF Resume
+          <Download className="w-3.5 h-3.5" /> Print / Save PDF
         </Button>
         <Button size="sm" variant="outline" onClick={handleDownloadJson}>
-          Export Portfolio JSON
+          Export JSON
         </Button>
         {isOwner && (
           <Button size="sm" variant="primary" onClick={() => setEditing(!editing)}>
-            <Edit3 className="w-3.5 h-3.5 mr-1" /> Edit Profile &amp; Privacy
+            <Edit3 className="w-3.5 h-3.5" /> Edit profile
           </Button>
         )}
       </div>
 
       {editing && (
-        <form onSubmit={handleSave} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-emerald-500/40 space-y-3 text-xs">
-          <input value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="Professional Headline" className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800" />
-          <textarea rows={2} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Bio" className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800" />
-          <input value={skillsText} onChange={(e) => setSkillsText(e.target.value)} placeholder="Skills (comma-separated)" className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input value={github} onChange={(e) => setGithub(e.target.value)} placeholder="GitHub URL" className="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800" />
-            <input value={linkedin} onChange={(e) => setLinkedin(e.target.value)} placeholder="LinkedIn URL" className="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800" />
-          </div>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} className="accent-emerald-500" />
-            <span>Make portfolio publicly discoverable</span>
-          </label>
-          <div className="flex justify-end gap-2">
-            <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
-            <Button type="submit" size="sm" variant="primary" disabled={saving}>{saving ? 'Saving...' : 'Save Profile'}</Button>
-          </div>
-        </form>
+        <Card className="p-4">
+          <form onSubmit={handleSave} className="space-y-3 text-xs">
+            <input value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="Professional headline" className="ui-input" />
+            <textarea rows={2} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Bio" className="ui-textarea" />
+            <input value={skillsText} onChange={(e) => setSkillsText(e.target.value)} placeholder="Skills (comma-separated)" className="ui-input" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input value={github} onChange={(e) => setGithub(e.target.value)} placeholder="GitHub URL" className="ui-input" />
+              <input value={linkedin} onChange={(e) => setLinkedin(e.target.value)} placeholder="LinkedIn URL" className="ui-input" />
+            </div>
+            <label className="flex items-center gap-2 text-[var(--text-main)]">
+              <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} className="accent-[var(--primary)]" />
+              <span>Make portfolio publicly discoverable</span>
+            </label>
+            <div className="flex justify-end gap-2">
+              <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
+              <Button type="submit" size="sm" variant="primary" isLoading={saving}>Save</Button>
+            </div>
+          </form>
+        </Card>
       )}
     </div>
   );

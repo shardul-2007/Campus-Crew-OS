@@ -2,7 +2,9 @@
 
 import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { QrCode, CheckCircle2, Users } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { QrCode } from 'lucide-react';
 
 interface Props {
   eventId: string;
@@ -35,7 +37,7 @@ export function EventRegistrationPanel({ eventId, eventTitle, isOrganizer }: Pro
     });
     const j = await r.json();
     if (j.success) {
-      setMsg(j.data.waitlisted ? 'Added to waitlist!' : `Registered! QR Token: ${j.data.registration.qr_token}`);
+      setMsg(j.data.waitlisted ? 'Added to waitlist.' : `Registered. QR Token: ${j.data.registration.qr_token}`);
       load();
     } else {
       setMsg(j.error || 'Please sign in to register.');
@@ -51,7 +53,7 @@ export function EventRegistrationPanel({ eventId, eventTitle, isOrganizer }: Pro
     });
     const j = await r.json();
     if (j.success) {
-      setMsg(`Checked in ${j.data.participant_name} successfully!`);
+      setMsg(`Checked in ${j.data.participant_name}.`);
       setQrInput('');
       load();
     } else {
@@ -60,18 +62,18 @@ export function EventRegistrationPanel({ eventId, eventTitle, isOrganizer }: Pro
   };
 
   return (
-    <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+    <Card className="p-5 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <QrCode className="w-4 h-4 text-emerald-500" />
-            Event Registration &amp; QR Check-In — {eventTitle}
+          <h3 className="text-sm font-semibold text-[var(--text-main)] flex items-center gap-2">
+            <QrCode className="w-4 h-4 text-[var(--text-secondary)]" />
+            Registration &amp; QR attendance — {eventTitle}
           </h3>
           {data && (
-            <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-3">
-              <span><Users className="w-3 h-3 inline mr-1" />Confirmed: {data.confirmedCount}</span>
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5 flex items-center gap-3">
+              <span>Confirmed: {data.confirmedCount}</span>
               <span>Waitlisted: {data.waitlistedCount}</span>
-              <span>Checked In: {data.attendedCount}</span>
+              <span>Checked in: {data.attendedCount}</span>
             </p>
           )}
         </div>
@@ -82,53 +84,51 @@ export function EventRegistrationPanel({ eventId, eventTitle, isOrganizer }: Pro
               value={teamName}
               onChange={(e) => setTeamName(e.target.value)}
               placeholder="Optional team name"
-              className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-xs"
+              className="ui-input sm:w-44 text-xs"
             />
             <Button size="sm" variant="primary" onClick={handleRegister}>
-              Register Now
+              Register
             </Button>
           </div>
         )}
       </div>
 
       {msg && (
-        <div className="p-2.5 rounded-lg bg-emerald-950/60 border border-emerald-700 text-emerald-200 text-xs">
+        <div className="p-2.5 rounded-md bg-[var(--success-bg)] border border-[var(--success-border)] text-[var(--success)] text-xs">
           {msg}
         </div>
       )}
 
       {data?.myRegistration && (
-        <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="p-4 rounded-md bg-[var(--bg-page)] border border-[var(--border)] flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="space-y-1 text-xs">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500 font-bold uppercase text-[10px]">
-              <CheckCircle2 className="w-3 h-3" /> {data.myRegistration.status}
-            </span>
-            <p className="font-mono text-slate-700 dark:text-slate-200">
-              Pass Token: <strong>{data.myRegistration.qr_token}</strong>
+            <Badge variant="success" size="sm">{data.myRegistration.status}</Badge>
+            <p className="font-mono text-[var(--text-main)]">
+              Pass token: <strong>{data.myRegistration.qr_token}</strong>
             </p>
-            <p className="text-slate-500">Present this QR code at the venue check-in desk.</p>
+            <p className="text-[var(--text-secondary)]">Present this QR pass at check-in.</p>
           </div>
           {data.myQrDataUrl && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={data.myQrDataUrl} alt="Event Check-in QR" className="w-24 h-24 rounded-lg bg-white p-1" />
+            <img src={data.myQrDataUrl} alt="Event Check-in QR" className="w-20 h-20 rounded border border-[var(--border)] bg-white p-1" />
           )}
         </div>
       )}
 
       {isOrganizer && (
-        <form onSubmit={handleCheckIn} className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row gap-2">
+        <form onSubmit={handleCheckIn} className="pt-3 border-t border-[var(--border)] flex flex-col sm:flex-row gap-2">
           <input
             required
             value={qrInput}
             onChange={(e) => setQrInput(e.target.value)}
-            placeholder="Organizer QR Check-In: Enter participant QR token (e.g. QR-ACT-...)..."
-            className="flex-1 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-xs font-mono"
+            placeholder="Enter participant QR token to mark attendance..."
+            className="ui-input font-mono text-xs flex-1"
           />
           <Button type="submit" size="sm" variant="outline">
-            Mark QR Attendance
+            Mark QR attendance
           </Button>
         </form>
       )}
-    </div>
+    </Card>
   );
 }

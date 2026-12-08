@@ -6,22 +6,8 @@ import { AppShell } from '@/components/layout/AppShell';
 import { MonthlyActivityChart } from '@/components/analytics/MonthlyActivityChart';
 import { EventMixChart } from '@/components/analytics/EventMixChart';
 import { Button } from '@/components/ui/button';
-import {
-  Users2,
-  CalendarDays,
-  CheckCircle2,
-  Building2,
-  MapPin,
-  AlertTriangle,
-  ArrowRight,
-  TrendingUp,
-  FileCheck,
-  Gift,
-  FileSpreadsheet,
-  ShieldAlert,
-  Download,
-  Info
-} from 'lucide-react';
+import { PageHeader } from '@/components/ui/page-header';
+import { ShieldAlert, Download, Info } from 'lucide-react';
 
 export default async function AnalystDashboardPage() {
   await requirePageAuth(['analyst', 'admin', 'program_manager']);
@@ -35,190 +21,174 @@ export default async function AnalystDashboardPage() {
 
   return (
     <AppShell>
-      <div className="space-y-8">
-        {/* Top Header Section (Section 78) */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs font-mono font-bold text-cyan-400 uppercase tracking-widest">
-                National Operations Command
-              </span>
-              <span className="text-xs text-slate-500">•</span>
-              <span className="text-xs font-mono text-slate-400">October 2026</span>
+      <div className="space-y-6">
+        <PageHeader
+          breadcrumb="Admin / Analytics"
+          title="Campus Crew Analytics"
+          description="Program-wide telemetry, format distribution, and operational health."
+          actions={
+            <div className="flex items-center gap-2">
+              <a href="/api/export" download>
+                <Button size="sm" variant="outline">
+                  <Download className="w-3.5 h-3.5" />
+                  Export CSV
+                </Button>
+              </a>
+              <Link href="/admin/approvals">
+                <Button size="sm" variant="primary">
+                  Review Queue ({stats.pendingReviews})
+                </Button>
+              </Link>
             </div>
-            <h1 className="text-2xl md:text-3xl font-black text-white tracking-tight">
-              Campus Crew Analytics
-            </h1>
-          </div>
+          }
+        />
 
-          <div className="flex items-center gap-2.5">
-            <a href="/api/export" download>
-              <Button size="sm" variant="outline">
-                <Download className="w-3.5 h-3.5 mr-1" />
-                Export Comprehensive CSV
-              </Button>
-            </a>
-            <Link href="/admin/approvals">
-              <Button size="sm" variant="primary">
-                Review Approvals Queue ({stats.pendingReviews})
-              </Button>
-            </Link>
-          </div>
-        </div>
-
-        {/* 6 Top KPI Cards (Section 78) */}
+        {/* 6 Top KPI Cards */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+          <div className="p-4 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)]">
+            <span className="text-xs font-medium text-[var(--text-secondary)] block mb-1">
               Active Crew
             </span>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-black font-mono text-white">{stats.activeCrew}</span>
-              <span className="text-[10px] text-slate-500">/ {stats.totalCrew}</span>
+              <span className="text-2xl font-semibold font-mono text-[var(--text-main)]">{stats.activeCrew}</span>
+              <span className="text-xs text-[var(--text-muted)]">/ {stats.totalCrew}</span>
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+          <div className="p-4 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)]">
+            <span className="text-xs font-medium text-[var(--text-secondary)] block mb-1">
               Total Events
             </span>
-            <span className="text-2xl font-black font-mono text-white">{stats.totalEvents}</span>
+            <span className="text-2xl font-semibold font-mono text-[var(--text-main)]">{stats.totalEvents}</span>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+          <div className="p-4 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)]">
+            <span className="text-xs font-medium text-[var(--text-secondary)] block mb-1">
               Verified
             </span>
-            <span className="text-2xl font-black font-mono text-emerald-400">{stats.verifiedEvents}</span>
+            <span className="text-2xl font-semibold font-mono text-[var(--success)]">{stats.verifiedEvents}</span>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+          <div className="p-4 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)]">
+            <span className="text-xs font-medium text-[var(--text-secondary)] block mb-1">
               Participants
             </span>
-            <span className="text-2xl font-black font-mono text-cyan-400">{stats.totalParticipants}</span>
+            <span className="text-2xl font-semibold font-mono text-[var(--accent)]">{stats.totalParticipants}</span>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+          <div className="p-4 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)]">
+            <span className="text-xs font-medium text-[var(--text-secondary)] block mb-1">
               Colleges
             </span>
-            <span className="text-2xl font-black font-mono text-white">{stats.totalColleges}</span>
+            <span className="text-2xl font-semibold font-mono text-[var(--text-main)]">{stats.totalColleges}</span>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+          <div className="p-4 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)]">
+            <span className="text-xs font-medium text-[var(--text-secondary)] block mb-1">
               Cities Reached
             </span>
-            <span className="text-2xl font-black font-mono text-white">{stats.citiesReached}</span>
+            <span className="text-2xl font-semibold font-mono text-[var(--text-main)]">{stats.citiesReached}</span>
           </div>
         </div>
 
         {/* Charts Row: Monthly Activity vs Event Mix */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Monthly Activity (Target vs Completed vs Verified) */}
-          <div className="lg:col-span-2 p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-md">
-            <div className="flex items-center justify-between mb-2">
-              <div>
-                <h3 className="text-sm font-bold uppercase tracking-wider text-white">
-                  Monthly Activity
-                </h3>
-                <p className="text-xs text-slate-400">Target vs Completed vs Verified Events</p>
-              </div>
+          <div className="lg:col-span-2 p-5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)]">
+            <div className="mb-3">
+              <h3 className="text-sm font-semibold text-[var(--text-main)]">Monthly Activity</h3>
+              <p className="text-xs text-[var(--text-secondary)]">Target vs Completed vs Verified Events</p>
             </div>
             <MonthlyActivityChart data={monthlyData} />
           </div>
 
-          {/* Event Mix */}
-          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-md flex flex-col justify-between">
+          <div className="p-5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] flex flex-col justify-between">
             <div>
-              <h3 className="text-sm font-bold uppercase tracking-wider text-white">Event Mix</h3>
-              <p className="text-xs text-slate-400">Distribution across handbook formats</p>
+              <h3 className="text-sm font-semibold text-[var(--text-main)]">Event Mix</h3>
+              <p className="text-xs text-[var(--text-secondary)]">Distribution across event formats</p>
             </div>
             <EventMixChart data={eventMix} />
           </div>
         </div>
 
-        {/* Community Impact Row (Section 78 & 39) */}
-        <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
-          <div className="flex items-center justify-between">
+        {/* Community Impact Row */}
+        <div className="p-5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-widest">
-                Depth of Engagement
-              </span>
-              <h3 className="text-base font-bold text-white mt-0.5">
+              <h3 className="text-base font-semibold text-[var(--text-main)]">
                 Community Impact & Academic Reach
               </h3>
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                Meaningful participation and retention across chapters
+              </p>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-slate-400">
+            <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
               <Info className="w-3.5 h-3.5" />
-              <span>Metrics emphasize meaningful participation, not vanity numbers.</span>
+              <span>Verified telemetry metrics</span>
             </div>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
-            <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
-              <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">Total Registrations</span>
-              <p className="text-xl font-black font-mono text-slate-200">{stats.totalRegistrations}</p>
+            <div className="p-3.5 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)]">
+              <span className="text-[11px] font-medium text-[var(--text-secondary)] block mb-1">Registrations</span>
+              <p className="text-lg font-semibold font-mono text-[var(--text-main)]">{stats.totalRegistrations}</p>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
-              <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">Unique Students</span>
-              <p className="text-xl font-black font-mono text-cyan-400">{stats.uniqueStudents}</p>
+            <div className="p-3.5 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)]">
+              <span className="text-[11px] font-medium text-[var(--text-secondary)] block mb-1">Unique Students</span>
+              <p className="text-lg font-semibold font-mono text-[var(--accent)]">{stats.uniqueStudents}</p>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
-              <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">Repeat Participants</span>
-              <p className="text-xl font-black font-mono text-emerald-400">{stats.repeatParticipants}</p>
+            <div className="p-3.5 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)]">
+              <span className="text-[11px] font-medium text-[var(--text-secondary)] block mb-1">Repeat Attendees</span>
+              <p className="text-lg font-semibold font-mono text-[var(--success)]">{stats.repeatParticipants}</p>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
-              <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">Avg Completion</span>
-              <p className="text-xl font-black font-mono text-amber-400">{stats.avgCompletionRate}%</p>
+            <div className="p-3.5 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)]">
+              <span className="text-[11px] font-medium text-[var(--text-secondary)] block mb-1">Avg Completion</span>
+              <p className="text-lg font-semibold font-mono text-[var(--warning)]">{stats.avgCompletionRate}%</p>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
-              <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">Collaborations</span>
-              <p className="text-xl font-black font-mono text-purple-400">{stats.clubCollaborations}</p>
+            <div className="p-3.5 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)]">
+              <span className="text-[11px] font-medium text-[var(--text-secondary)] block mb-1">Collaborations</span>
+              <p className="text-lg font-semibold font-mono text-[var(--text-main)]">{stats.clubCollaborations}</p>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800">
-              <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">Social Reach</span>
-              <p className="text-xl font-black font-mono text-slate-200">{stats.socialReach.toLocaleString()}</p>
+            <div className="p-3.5 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)]">
+              <span className="text-[11px] font-medium text-[var(--text-secondary)] block mb-1">Social Reach</span>
+              <p className="text-lg font-semibold font-mono text-[var(--text-main)]">{stats.socialReach.toLocaleString()}</p>
             </div>
           </div>
         </div>
 
         {/* Top Crew & Top Colleges Row */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Top Crew Table */}
-          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+          <div className="p-5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold uppercase tracking-wider text-white">Top Crew Ambassadors</h3>
-                <p className="text-xs text-slate-400">Ranked by weighted impact score formula</p>
+                <h3 className="text-sm font-semibold text-[var(--text-main)]">Top Crew Ambassadors</h3>
+                <p className="text-xs text-[var(--text-secondary)]">Ranked by weighted impact score</p>
               </div>
-              <Link href="/admin/analytics/crew" className="text-xs text-emerald-400 hover:underline">
-                View Full Table →
+              <Link href="/admin/analytics/crew" className="text-xs text-[var(--accent)] hover:underline">
+                View all →
               </Link>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-950 text-slate-400 border-b border-slate-800">
+                <thead className="bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-b border-[var(--border)]">
                   <tr>
-                    <th className="p-2.5">Rank</th>
-                    <th className="p-2.5">Crew Lead</th>
-                    <th className="p-2.5">College</th>
-                    <th className="p-2.5">Events</th>
-                    <th className="p-2.5">Impact</th>
-                    <th className="p-2.5">Verified</th>
+                    <th className="p-2.5 font-medium">Rank</th>
+                    <th className="p-2.5 font-medium">Crew Lead</th>
+                    <th className="p-2.5 font-medium">College</th>
+                    <th className="p-2.5 font-medium">Events</th>
+                    <th className="p-2.5 font-medium">Impact</th>
+                    <th className="p-2.5 font-medium">Verified</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800">
+                <tbody className="divide-y divide-[var(--border)]">
                   {topCrew.map((c, idx) => (
-                    <tr key={c.id} className="hover:bg-slate-800/40">
-                      <td className="p-2.5 font-bold font-mono text-amber-400">#{idx + 1}</td>
-                      <td className="p-2.5 font-semibold text-white">{c.name}</td>
-                      <td className="p-2.5 text-slate-400 truncate max-w-[120px]">{c.college_name}</td>
-                      <td className="p-2.5 font-mono">{c.events_count}</td>
-                      <td className="p-2.5 font-mono font-bold text-emerald-400">{c.impact_score}</td>
-                      <td className="p-2.5 font-mono text-cyan-400">{c.verified_count}</td>
+                    <tr key={c.id} className="hover:bg-[var(--bg-subtle)] transition-colors">
+                      <td className="p-2.5 font-medium font-mono text-[var(--text-main)]">#{idx + 1}</td>
+                      <td className="p-2.5 font-medium text-[var(--text-main)]">{c.name}</td>
+                      <td className="p-2.5 text-[var(--text-secondary)] truncate max-w-[120px]">{c.college_name}</td>
+                      <td className="p-2.5 font-mono text-[var(--text-main)]">{c.events_count}</td>
+                      <td className="p-2.5 font-mono font-medium text-[var(--success)]">{c.impact_score}</td>
+                      <td className="p-2.5 font-mono text-[var(--accent)]">{c.verified_count}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -226,35 +196,34 @@ export default async function AnalystDashboardPage() {
             </div>
           </div>
 
-          {/* Top Colleges Table */}
-          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+          <div className="p-5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold uppercase tracking-wider text-white">Top Colleges</h3>
-                <p className="text-xs text-slate-400">Campuses driving highest developer volume</p>
+                <h3 className="text-sm font-semibold text-[var(--text-main)]">Top Colleges</h3>
+                <p className="text-xs text-[var(--text-secondary)]">Campuses driving highest engagement</p>
               </div>
-              <Link href="/admin/analytics/colleges" className="text-xs text-cyan-400 hover:underline">
-                View Colleges →
+              <Link href="/admin/analytics/colleges" className="text-xs text-[var(--accent)] hover:underline">
+                View colleges →
               </Link>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-950 text-slate-400 border-b border-slate-800">
+                <thead className="bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-b border-[var(--border)]">
                   <tr>
-                    <th className="p-2.5">College</th>
-                    <th className="p-2.5">Events</th>
-                    <th className="p-2.5">Participants</th>
-                    <th className="p-2.5">Completion</th>
+                    <th className="p-2.5 font-medium">College</th>
+                    <th className="p-2.5 font-medium">Events</th>
+                    <th className="p-2.5 font-medium">Participants</th>
+                    <th className="p-2.5 font-medium">Completion</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800">
+                <tbody className="divide-y divide-[var(--border)]">
                   {topColleges.map((col) => (
-                    <tr key={col.id} className="hover:bg-slate-800/40">
-                      <td className="p-2.5 font-semibold text-white truncate max-w-[180px]">{col.name}</td>
-                      <td className="p-2.5 font-mono">{col.events_count}</td>
-                      <td className="p-2.5 font-mono text-cyan-400">{col.participants_count}</td>
-                      <td className="p-2.5 font-mono text-emerald-400">{col.completion_rate}%</td>
+                    <tr key={col.id} className="hover:bg-[var(--bg-subtle)] transition-colors">
+                      <td className="p-2.5 font-medium text-[var(--text-main)] truncate max-w-[180px]">{col.name}</td>
+                      <td className="p-2.5 font-mono text-[var(--text-main)]">{col.events_count}</td>
+                      <td className="p-2.5 font-mono text-[var(--accent)]">{col.participants_count}</td>
+                      <td className="p-2.5 font-mono text-[var(--success)]">{col.completion_rate}%</td>
                     </tr>
                   ))}
                 </tbody>
@@ -263,52 +232,54 @@ export default async function AnalystDashboardPage() {
           </div>
         </div>
 
-        {/* Pending Actions & Risk Section (Section 78) */}
+        {/* Pending Actions & Risk Section */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Pending Actions */}
-          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-white">
-              Pending Actions Queue
-            </h3>
+          <div className="p-5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] space-y-3">
+            <h3 className="text-sm font-semibold text-[var(--text-main)]">Pending Actions Queue</h3>
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <Link href="/admin/approvals" className="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-700 block">
-                <span className="text-2xl font-black font-mono text-cyan-400">{stats.pendingReviews}</span>
-                <p className="text-slate-300 font-semibold mt-1">Events Awaiting Review</p>
+              <Link href="/admin/approvals" className="p-3 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)] hover:border-[var(--border-strong)] block">
+                <span className="text-xl font-semibold font-mono text-[var(--accent)]">{stats.pendingReviews}</span>
+                <p className="text-[var(--text-main)] font-medium mt-1">Events Awaiting Review</p>
               </Link>
-              <Link href="/admin/proof" className="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-700 block">
-                <span className="text-2xl font-black font-mono text-emerald-400">{stats.pendingProofCount}</span>
-                <p className="text-slate-300 font-semibold mt-1">Proof Submissions</p>
+              <Link href="/admin/proof" className="p-3 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)] hover:border-[var(--border-strong)] block">
+                <span className="text-xl font-semibold font-mono text-[var(--success)]">{stats.pendingProofCount}</span>
+                <p className="text-[var(--text-main)] font-medium mt-1">Proof Submissions</p>
               </Link>
-              <Link href="/reports" className="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-700 block">
-                <span className="text-2xl font-black font-mono text-amber-400">{stats.pendingReportCount}</span>
-                <p className="text-slate-300 font-semibold mt-1">Reports Awaiting Audit</p>
+              <Link href="/reports" className="p-3 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)] hover:border-[var(--border-strong)] block">
+                <span className="text-xl font-semibold font-mono text-[var(--warning)]">{stats.pendingReportCount}</span>
+                <p className="text-[var(--text-main)] font-medium mt-1">Reports Awaiting Audit</p>
               </Link>
-              <Link href="/rewards" className="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-700 block">
-                <span className="text-2xl font-black font-mono text-purple-400">{stats.pendingWinnerCount}</span>
-                <p className="text-slate-300 font-semibold mt-1">Winner Verifications</p>
+              <Link href="/rewards" className="p-3 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)] hover:border-[var(--border-strong)] block">
+                <span className="text-xl font-semibold font-mono text-[var(--text-main)]">{stats.pendingWinnerCount}</span>
+                <p className="text-[var(--text-main)] font-medium mt-1">Winner Verifications</p>
               </Link>
             </div>
           </div>
 
-          {/* Risk Indicator */}
-          <div className="p-5 rounded-2xl bg-slate-900 border border-rose-950/70 space-y-3">
-            <div className="flex items-center gap-2 text-rose-400">
-              <ShieldAlert className="w-5 h-5" />
-              <h3 className="text-sm font-bold uppercase tracking-wider">Operational Risk Warning</h3>
+          <div className="p-5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] space-y-3">
+            <div className="flex items-center gap-2 text-[var(--danger)]">
+              <ShieldAlert className="w-4 h-4" />
+              <h3 className="text-sm font-semibold">Operational Risk Warning</h3>
             </div>
-            <p className="text-xs text-slate-300">
-              {stats.highRiskEventsCount} upcoming events are scheduled within 48 hours but have incomplete required checklist items or untested platforms.
+            <p className="text-xs text-[var(--text-secondary)]">
+              {stats.highRiskEventsCount} upcoming events are scheduled within 48 hours with incomplete checklist items.
             </p>
 
             <div className="space-y-2">
               {highRiskEvents.map((e) => (
-                <div key={e.id} className="p-2.5 rounded-lg bg-rose-950/30 border border-rose-900/60 flex items-center justify-between text-xs">
+                <div key={e.id} className="p-2.5 rounded-md bg-[var(--bg-subtle)] border border-[var(--border)] flex items-center justify-between gap-2 text-xs">
                   <div>
-                    <p className="font-bold text-white">{e.title} ({e.event_code})</p>
-                    <p className="text-[11px] text-slate-400">{e.college_name} • Start: {new Date(e.start_date).toLocaleDateString()}</p>
+                    <p className="font-medium text-[var(--text-main)]">
+                      {e.title} ({e.event_code})
+                    </p>
+                    <p className="text-[11px] text-[var(--text-secondary)]">
+                      {e.college_name} • {new Date(e.start_date).toLocaleDateString()}
+                    </p>
                   </div>
                   <Link href={`/events/${e.event_code}`}>
-                    <Button size="sm" variant="danger" className="text-xs py-1 h-7">Inspect Risk</Button>
+                    <Button size="sm" variant="danger">
+                      Inspect
+                    </Button>
                   </Link>
                 </div>
               ))}

@@ -3,83 +3,85 @@ import Link from 'next/link';
 import { db } from '@/lib/db/store';
 import { campusRepo } from '@/lib/db/campus-repo';
 import { AppShell } from '@/components/layout/AppShell';
-import { CalendarDays, Code2, Users2, Briefcase, FolderGit2, Building2, ArrowRight } from 'lucide-react';
+import { PageHeader } from '@/components/ui/page-header';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { ArrowRight } from 'lucide-react';
 
 export default async function DiscoverPage() {
-  const events = db.getEvents().slice(0, 4);
-  const clubs = campusRepo.getClubs({ status: 'approved' }).slice(0, 4);
-  const opportunities = campusRepo.getOpportunities().slice(0, 4);
-  const hackathons = campusRepo.getHackathons().slice(0, 3);
-  const projects = campusRepo.getProjects({ isPublic: true }).slice(0, 3);
+  const events = db.getEvents();
+  const clubs = campusRepo.getClubs({ status: 'approved' });
+  const opportunities = campusRepo.getOpportunities();
+  const hackathons = campusRepo.getHackathons();
+  const projects = campusRepo.getProjects({ isPublic: true });
   const institutions = campusRepo.getInstitutions();
+
+  const directories = [
+    { label: 'Events', count: events.length, href: '/events' },
+    { label: 'Hackathons', count: hackathons.length, href: '/hackathons' },
+    { label: 'Communities', count: clubs.length, href: '/communities' },
+    { label: 'Opportunities', count: opportunities.length, href: '/opportunities' },
+    { label: 'Institutions', count: institutions.length, href: '/colleges' },
+  ];
 
   return (
     <AppShell>
-      <div className="space-y-8">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white">Discover Across Campus Crew OS</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Explore opportunities, hackathons, student communities, showcased projects, and {institutions.length} connected institutions.
-          </p>
-        </div>
+      <div className="space-y-6">
+        <PageHeader
+          title="Discover"
+          description={`Browse opportunities, competitions, student clubs, showcased projects, and ${institutions.length} partner institutions.`}
+        />
 
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
-          <Link href="/events" className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500">
-            <CalendarDays className="w-5 h-5 text-emerald-500 mb-2" />
-            <div className="font-bold">Events</div>
-            <div className="text-slate-400">{db.getEvents().length} listed</div>
-          </Link>
-          <Link href="/hackathons" className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500">
-            <Code2 className="w-5 h-5 text-cyan-500 mb-2" />
-            <div className="font-bold">Hackathons</div>
-            <div className="text-slate-400">{hackathons.length} active</div>
-          </Link>
-          <Link href="/communities" className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500">
-            <Users2 className="w-5 h-5 text-purple-400 mb-2" />
-            <div className="font-bold">Communities</div>
-            <div className="text-slate-400">{clubs.length} clubs</div>
-          </Link>
-          <Link href="/opportunities" className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500">
-            <Briefcase className="w-5 h-5 text-amber-400 mb-2" />
-            <div className="font-bold">Opportunities</div>
-            <div className="text-slate-400">{opportunities.length} feeds</div>
-          </Link>
-          <Link href="/colleges" className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500">
-            <Building2 className="w-5 h-5 text-rose-400 mb-2" />
-            <div className="font-bold">Institutions</div>
-            <div className="text-slate-400">{institutions.length} campuses</div>
-          </Link>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          {directories.map((d) => (
+            <Link
+              key={d.label}
+              href={d.href}
+              className="p-4 bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg hover:border-[var(--border-strong)] transition-colors"
+            >
+              <p className="text-xs text-[var(--text-secondary)]">{d.label}</p>
+              <p className="text-xl font-semibold text-[var(--text-main)] mt-1 tabular-nums">{d.count}</p>
+            </Link>
+          ))}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold flex items-center gap-2"><Briefcase className="w-4 h-4 text-amber-400" /> Featured Opportunities</h2>
-              <Link href="/opportunities" className="text-xs text-emerald-500 hover:underline flex items-center gap-1">View all <ArrowRight className="w-3 h-3" /></Link>
-            </div>
-            {opportunities.map((o) => (
-              <div key={o.id} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs">
-                <div className="flex justify-between">
-                  <span className="font-bold">{o.title}</span>
-                  {o.is_sample_data && <span className="text-[10px] font-mono text-amber-400">Sample</span>}
+          <Card>
+            <CardHeader>
+              <CardTitle>Opportunities</CardTitle>
+              <Link href="/opportunities" className="text-xs text-[var(--accent)] hover:underline inline-flex items-center gap-1">
+                View all <ArrowRight className="w-3 h-3" />
+              </Link>
+            </CardHeader>
+            <CardContent className="p-0 divide-y divide-[var(--border)]">
+              {opportunities.slice(0, 4).map((o) => (
+                <div key={o.id} className="px-5 py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-[var(--text-main)] truncate">{o.title}</p>
+                    <p className="text-xs text-[var(--text-secondary)]">{o.organization} · {o.work_mode} · Due {o.deadline}</p>
+                  </div>
+                  {o.is_sample_data && <Badge variant="warning" size="sm">Sample</Badge>}
                 </div>
-                <div className="text-slate-400 mt-0.5">{o.organization} • {o.work_mode} • Due {o.deadline}</div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </CardContent>
+          </Card>
 
-          <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold flex items-center gap-2"><FolderGit2 className="w-4 h-4 text-cyan-500" /> Student Project Showcase</h2>
-              <Link href="/projects" className="text-xs text-emerald-500 hover:underline flex items-center gap-1">Explore <ArrowRight className="w-3 h-3" /></Link>
-            </div>
-            {projects.map((p) => (
-              <div key={p.id} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs">
-                <div className="font-bold">{p.title}</div>
-                <div className="text-slate-400 mt-0.5">{p.summary}</div>
-              </div>
-            ))}
-          </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Student project showcase</CardTitle>
+              <Link href="/projects" className="text-xs text-[var(--accent)] hover:underline inline-flex items-center gap-1">
+                Explore <ArrowRight className="w-3 h-3" />
+              </Link>
+            </CardHeader>
+            <CardContent className="p-0 divide-y divide-[var(--border)]">
+              {projects.slice(0, 4).map((p) => (
+                <div key={p.id} className="px-5 py-3">
+                  <p className="text-sm font-medium text-[var(--text-main)]">{p.title}</p>
+                  <p className="text-xs text-[var(--text-secondary)] mt-0.5 line-clamp-1">{p.summary}</p>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
         </div>
       </div>
     </AppShell>

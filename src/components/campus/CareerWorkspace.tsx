@@ -2,7 +2,10 @@
 
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Briefcase, Plus, CheckCircle2, ShieldAlert, BookOpen } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { PageHeader } from '@/components/ui/page-header';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Plus } from 'lucide-react';
 
 interface DriveItem {
   id: string;
@@ -64,7 +67,7 @@ export function CareerWorkspace({ initialDrives, studentCgpa, isPlacementOfficer
             : d
         )
       );
-      notify('Application submitted to Placement Cell!');
+      notify('Application submitted to Placement Cell.');
     }
   };
 
@@ -88,7 +91,7 @@ export function CareerWorkspace({ initialDrives, studentCgpa, isPlacementOfficer
       setShowCreate(false);
       setCompanyName('');
       setRoleTitle('');
-      notify('Placement drive created!');
+      notify('Placement drive created.');
     } else {
       notify(j.error || 'Failed to create drive');
     }
@@ -97,131 +100,118 @@ export function CareerWorkspace({ initialDrives, studentCgpa, isPlacementOfficer
   return (
     <div className="space-y-6">
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 bg-emerald-950 border border-emerald-500 text-emerald-200 px-4 py-2.5 rounded-xl text-xs font-semibold shadow-2xl">
+        <div className="fixed bottom-5 right-5 z-50 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-main)] px-4 py-2.5 rounded-md text-xs font-medium shadow-md">
           {toast}
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white">Placement &amp; Career Development</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Track campus recruitment drives, eligibility checks, and interview preparation. Private student records remain restricted to authorized placement officers.
-          </p>
-        </div>
-        {isPlacementOfficer && (
-          <Button variant="primary" size="sm" onClick={() => setShowCreate(!showCreate)}>
-            <Plus className="w-4 h-4 mr-1" /> Post Recruitment Drive
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        title="Career & Placements"
+        description="Track institutional recruitment drives, eligibility checks, and interview preparation. Private student data stays restricted to placement officers."
+        actions={
+          isPlacementOfficer && (
+            <Button variant="primary" size="sm" onClick={() => setShowCreate(!showCreate)}>
+              <Plus className="w-3.5 h-3.5" /> Post drive
+            </Button>
+          )
+        }
+      />
 
       {showCreate && (
-        <form onSubmit={handleCreateDrive} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-500/40 space-y-3 text-xs">
-          <h2 className="font-bold text-emerald-500">Create Institutional Placement Drive</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input required value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Company Name" className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800" />
-            <input required value={roleTitle} onChange={(e) => setRoleTitle(e.target.value)} placeholder="Role Title" className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800" />
-            <input value={industry} onChange={(e) => setIndustry(e.target.value)} placeholder="Industry" className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800" />
-            <input value={packageLpa} onChange={(e) => setPackageLpa(e.target.value)} placeholder="Compensation / Stipend" className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800" />
-            <input type="number" step="0.1" value={minCgpa} onChange={(e) => setMinCgpa(Number(e.target.value))} placeholder="Min CGPA" className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800" />
-            <input type="date" value={driveDate} onChange={(e) => setDriveDate(e.target.value)} className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800" />
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setShowCreate(false)}>Cancel</Button>
-            <Button type="submit" variant="primary" size="sm">Publish Drive</Button>
-          </div>
-        </form>
+        <Card className="p-5">
+          <form onSubmit={handleCreateDrive} className="space-y-3 text-xs">
+            <h2 className="text-sm font-semibold text-[var(--text-main)]">Create placement drive</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input required value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Company name" className="ui-input" />
+              <input required value={roleTitle} onChange={(e) => setRoleTitle(e.target.value)} placeholder="Role title" className="ui-input" />
+              <input value={industry} onChange={(e) => setIndustry(e.target.value)} placeholder="Industry" className="ui-input" />
+              <input value={packageLpa} onChange={(e) => setPackageLpa(e.target.value)} placeholder="Package / stipend" className="ui-input" />
+              <input type="number" step="0.1" value={minCgpa} onChange={(e) => setMinCgpa(Number(e.target.value))} placeholder="Minimum CGPA" className="ui-input" />
+              <input type="date" value={driveDate} onChange={(e) => setDriveDate(e.target.value)} className="ui-input" />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" size="sm" onClick={() => setShowCreate(false)}>Cancel</Button>
+              <Button type="submit" variant="primary" size="sm">Publish drive</Button>
+            </div>
+          </form>
+        </Card>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-4">
+        <div className="lg:col-span-2 space-y-3">
           {drives.map((d) => {
             const eligible = studentCgpa === undefined || studentCgpa >= d.min_cgpa;
             return (
-              <div key={d.id} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-                <div className="flex items-start justify-between gap-2">
+              <Card key={d.id} className="p-5 space-y-3">
+                <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
-                      <Briefcase className="w-4 h-4 text-emerald-500" />
-                      <span className="font-bold text-slate-900 dark:text-white text-base">{d.company_name}</span>
-                      {d.is_sample_data && (
-                        <span className="text-[10px] font-mono bg-amber-950/60 text-amber-300 px-2 py-0.5 rounded">Sample Drive</span>
-                      )}
+                      <h3 className="text-sm font-semibold text-[var(--text-main)]">{d.company_name}</h3>
+                      {d.is_sample_data && <Badge variant="warning" size="sm">Sample</Badge>}
                     </div>
-                    <p className="text-sm font-semibold text-emerald-500 mt-0.5">{d.role_title}</p>
-                    <p className="text-xs text-slate-500">{d.industry} • Drive Date: {d.drive_date}</p>
+                    <p className="text-sm font-medium text-[var(--accent)] mt-0.5">{d.role_title}</p>
+                    <p className="text-xs text-[var(--text-secondary)]">{d.industry} · Drive date: {d.drive_date}</p>
                   </div>
-                  <span className="text-xs font-mono px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-                    Min CGPA: {d.min_cgpa}
-                  </span>
+                  <Badge variant="outline" size="sm">Min CGPA {d.min_cgpa}</Badge>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border)] text-xs">
                   <div className="flex items-center gap-3">
-                    {eligible ? (
-                      <span className="text-emerald-500 font-semibold flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Eligible
-                      </span>
-                    ) : (
-                      <span className="text-amber-500 font-semibold flex items-center gap-1">
-                        <ShieldAlert className="w-3.5 h-3.5" /> Below CGPA threshold
-                      </span>
-                    )}
-                    <span className="text-slate-400">Applicants: {d.applicant_count}</span>
+                    <Badge variant={eligible ? 'success' : 'warning'} size="sm">
+                      {eligible ? 'Eligible' : 'Below CGPA threshold'}
+                    </Badge>
+                    <span className="text-[var(--text-secondary)]">{d.applicant_count} applicants</span>
                   </div>
 
                   {d.my_application ? (
-                    <span className="px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-500 font-bold uppercase text-[10px]">
-                      Status: {d.my_application.stage}
-                    </span>
+                    <Badge variant="info" size="sm">Status: {d.my_application.stage}</Badge>
                   ) : (
                     <Button size="sm" variant="primary" disabled={!eligible} onClick={() => handleApply(d.id)}>
-                      Apply via Placement Cell
+                      Apply via placement cell
                     </Button>
                   )}
                 </div>
 
                 {isPlacementOfficer && d.applicants.length > 0 && (
-                  <div className="pt-2 border-t border-slate-200 dark:border-slate-800 text-xs space-y-1">
-                    <div className="font-bold text-slate-400 uppercase text-[10px]">Placement Officer Applicant Roster</div>
+                  <div className="pt-3 border-t border-[var(--border)] space-y-1.5 text-xs">
+                    <p className="text-[11px] font-medium text-[var(--text-secondary)]">Placement Officer Applicant Roster</p>
                     {d.applicants.map((a) => (
-                      <div key={a.user_id} className="flex justify-between bg-slate-50 dark:bg-slate-950 px-3 py-1.5 rounded">
-                        <span>{a.user_name}</span>
-                        <span className="font-mono text-emerald-500 uppercase">{a.stage}</span>
+                      <div key={a.user_id} className="flex justify-between px-3 py-1.5 rounded bg-[var(--bg-page)] border border-[var(--border)]">
+                        <span className="text-[var(--text-main)]">{a.user_name}</span>
+                        <Badge variant="default" size="sm">{a.stage}</Badge>
                       </div>
                     ))}
                   </div>
                 )}
-              </div>
+              </Card>
             );
           })}
         </div>
 
-        {/* Career Readiness & Interview Prep Tracker */}
-        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 h-fit">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-cyan-500" /> Placement Readiness Checklist
-          </h2>
-          <div className="space-y-2 text-xs">
+        <Card className="h-fit">
+          <CardHeader><CardTitle>Readiness checklist</CardTitle></CardHeader>
+          <CardContent className="space-y-2 text-xs">
             {[
-              { id: 'dsa', label: 'Data Structures & Algorithms Practice Plan' },
-              { id: 'sysdesign', label: 'System Design & Database Scalability Notes' },
-              { id: 'resume', label: 'Verified Portfolio & Resume Export Ready' },
-              { id: 'mock', label: 'Mock Interview & Aptitude Review Completed' },
+              { id: 'dsa', label: 'Data structures & algorithms practice' },
+              { id: 'sysdesign', label: 'System design & database notes' },
+              { id: 'resume', label: 'Verified portfolio & resume export' },
+              { id: 'mock', label: 'Mock interview & aptitude prep' },
             ].map((item) => (
-              <label key={item.id} className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer">
+              <label
+                key={item.id}
+                className="flex items-center gap-2.5 p-2.5 rounded-md bg-[var(--bg-page)] border border-[var(--border)] cursor-pointer"
+              >
                 <input
                   type="checkbox"
                   checked={!!prepChecklist[item.id]}
                   onChange={() => setPrepChecklist({ ...prepChecklist, [item.id]: !prepChecklist[item.id] })}
-                  className="accent-emerald-500"
+                  className="accent-[var(--primary)]"
                 />
-                <span>{item.label}</span>
+                <span className="text-[var(--text-main)]">{item.label}</span>
               </label>
             ))}
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

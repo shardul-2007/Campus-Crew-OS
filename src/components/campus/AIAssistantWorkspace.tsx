@@ -2,7 +2,9 @@
 
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Sparkles, Send, Bot } from 'lucide-react';
+import { PageHeader } from '@/components/ui/page-header';
+import { Card } from '@/components/ui/card';
+import { Send } from 'lucide-react';
 
 export function AIAssistantWorkspace() {
   const [prompt, setPrompt] = useState('');
@@ -32,52 +34,47 @@ export function AIAssistantWorkspace() {
   };
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
-      <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-        <div className="flex items-center gap-2">
-          <Bot className="w-6 h-6 text-emerald-500" />
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white">AI Campus Assistant</h1>
-        </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Optional configurable LLM assistant grounded strictly in your authorized Campus Crew OS records (rate-limited, zero restricted data exposure, works offline with built-in context advisor).
-        </p>
-        <div className="flex flex-wrap gap-2 pt-1">
-          {[
-            'Summarize my verified achievements for my resume',
-            'Recommend opportunities matching my skills',
-            'Review my pending academic assignments & roadmap',
-            'Show upcoming campus events and clubs',
-          ].map((q) => (
-            <button
-              key={q}
-              onClick={() => sendPrompt(q)}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-emerald-500 text-xs text-left"
-            >
-              <Sparkles className="w-3 h-3 inline mr-1 text-emerald-500" />
-              {q}
-            </button>
-          ))}
-        </div>
+    <div className="space-y-6 max-w-3xl">
+      <PageHeader
+        title="Campus Assistant"
+        description="Context-aware assistant scoped strictly to your authorized records. Works with optional external LLMs or built-in campus context mode."
+      />
+
+      <div className="flex flex-wrap gap-2">
+        {[
+          'Summarize my verified achievements for my resume',
+          'Recommend opportunities matching my skills',
+          'Review my pending academic assignments & roadmap',
+          'Show upcoming campus events and clubs',
+        ].map((q) => (
+          <button
+            key={q}
+            onClick={() => sendPrompt(q)}
+            className="px-3 py-1.5 rounded-md bg-[var(--bg-surface)] border border-[var(--border)] hover:border-[var(--border-strong)] text-xs text-[var(--text-main)] text-left"
+          >
+            {q}
+          </button>
+        ))}
       </div>
 
-      <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 min-h-[300px] flex flex-col justify-between">
+      <Card className="p-4 space-y-4 min-h-[320px] flex flex-col justify-between">
         <div className="space-y-3 overflow-y-auto max-h-[420px]">
           {messages.length === 0 ? (
-            <div className="text-center py-12 text-xs text-slate-400">
-              Select a quick prompt above or ask a question below.
+            <div className="py-12 text-center text-xs text-[var(--text-secondary)]">
+              Select a prompt above or enter a question below.
             </div>
           ) : (
             messages.map((m, idx) => (
               <div
                 key={idx}
-                className={`p-3.5 rounded-xl text-xs whitespace-pre-wrap leading-relaxed ${
+                className={`p-3.5 rounded-md text-xs whitespace-pre-wrap leading-relaxed border ${
                   m.role === 'user'
-                    ? 'bg-emerald-500/15 border border-emerald-500/30 ml-8'
-                    : 'bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 mr-8'
+                    ? 'bg-[var(--info-bg)] border-[var(--info-border)] ml-8 text-[var(--text-main)]'
+                    : 'bg-[var(--bg-page)] border-[var(--border)] mr-8 text-[var(--text-main)]'
                 }`}
               >
-                <div className="flex justify-between mb-1 text-[10px] font-mono uppercase text-slate-400">
-                  <span>{m.role === 'user' ? 'You' : 'Campus Assistant'}</span>
+                <div className="flex justify-between mb-1 text-[11px] font-mono text-[var(--text-secondary)]">
+                  <span>{m.role === 'user' ? 'You' : 'Assistant'}</span>
                   {m.mode && <span>{m.mode}</span>}
                 </div>
                 {m.text}
@@ -91,19 +88,19 @@ export function AIAssistantWorkspace() {
             e.preventDefault();
             sendPrompt(prompt);
           }}
-          className="flex gap-2 pt-3 border-t border-slate-200 dark:border-slate-800"
+          className="flex gap-2 pt-3 border-t border-[var(--border)]"
         >
           <input
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Ask about activities, eligibility, resume bullets, or academic planning..."
-            className="flex-1 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-xs"
+            placeholder="Ask about activities, eligibility, resume summary, or academics..."
+            className="ui-input text-xs flex-1"
           />
-          <Button type="submit" size="sm" variant="primary" disabled={loading}>
-            <Send className="w-3.5 h-3.5 mr-1" /> {loading ? 'Thinking...' : 'Ask'}
+          <Button type="submit" size="sm" variant="primary" isLoading={loading}>
+            <Send className="w-3.5 h-3.5" /> Ask
           </Button>
         </form>
-      </div>
+      </Card>
     </div>
   );
 }

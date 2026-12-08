@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, Calendar, Users, Building, Bell, X, ArrowRight, Loader2 } from 'lucide-react';
+import { Search, Calendar, Users, Building, Bell, ArrowRight, Loader2 } from 'lucide-react';
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
@@ -57,64 +57,59 @@ export function CommandPalette() {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 px-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-150">
-      <div className="w-full max-w-2xl bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
-        {/* Search Input Bar */}
-        <div className="flex items-center px-4 border-b border-slate-800">
-          <Search className="w-5 h-5 text-slate-400 shrink-0" />
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-slate-900/50">
+      <div className="w-full max-w-xl bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg shadow-xl overflow-hidden">
+        <div className="flex items-center px-3.5 border-b border-[var(--border)]">
+          <Search className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
           <input
             type="text"
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search events (e.g. CodeRush, ACT-2026), crew, colleges, announcements..."
-            className="w-full py-4 px-3 bg-transparent text-white placeholder-slate-400 text-sm focus:outline-none"
+            placeholder="Search events, members, colleges, announcements..."
+            className="w-full py-3 px-3 bg-transparent text-[var(--text-main)] placeholder-[var(--text-muted)] text-sm focus:outline-none border-0"
           />
-          {loading && <Loader2 className="w-4 h-4 text-emerald-400 animate-spin mr-2" />}
+          {loading && <Loader2 className="w-4 h-4 text-[var(--accent)] animate-spin mr-2" />}
           <button
             onClick={() => setOpen(false)}
-            className="text-xs font-mono px-2 py-1 bg-slate-800 text-slate-300 rounded border border-slate-700 hover:text-white"
+            className="text-[11px] font-mono px-1.5 py-0.5 bg-[var(--bg-subtle)] text-[var(--text-secondary)] rounded border border-[var(--border)]"
           >
             ESC
           </button>
         </div>
 
-        {/* Results List */}
-        <div className="max-h-96 overflow-y-auto p-2 divide-y divide-slate-800/60">
+        <div className="max-h-80 overflow-y-auto p-1.5 divide-y divide-[var(--border)]">
           {results.length > 0 ? (
             results.map((item) => (
               <button
                 key={`${item.type}-${item.id}`}
                 onClick={() => handleSelect(item.url)}
-                className="w-full flex items-center justify-between p-3 rounded-lg text-left hover:bg-slate-800/70 transition-colors group"
+                className="w-full flex items-center justify-between p-2.5 rounded-md text-left hover:bg-[var(--bg-subtle)] transition-colors"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 group-hover:text-emerald-400">
-                    {item.type === 'event' && <Calendar className="w-4 h-4" />}
-                    {item.type === 'crew' && <Users className="w-4 h-4" />}
-                    {item.type === 'college' && <Building className="w-4 h-4" />}
-                    {item.type === 'announcement' && <Bell className="w-4 h-4" />}
+                  <div className="w-7 h-7 rounded bg-[var(--bg-page)] border border-[var(--border)] flex items-center justify-center text-[var(--text-secondary)]">
+                    {item.type === 'event' && <Calendar className="w-3.5 h-3.5" />}
+                    {item.type === 'crew' && <Users className="w-3.5 h-3.5" />}
+                    {item.type === 'college' && <Building className="w-3.5 h-3.5" />}
+                    {item.type === 'announcement' && <Bell className="w-3.5 h-3.5" />}
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-white group-hover:text-emerald-300 transition-colors">
-                      {item.title}
-                    </p>
-                    <p className="text-xs text-slate-400">{item.subtitle}</p>
+                    <p className="text-sm font-medium text-[var(--text-main)]">{item.title}</p>
+                    <p className="text-xs text-[var(--text-secondary)]">{item.subtitle}</p>
                   </div>
                 </div>
-                <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-emerald-400 transition-colors" />
+                <ArrowRight className="w-4 h-4 text-[var(--text-muted)]" />
               </button>
             ))
           ) : query.trim() ? (
             !loading && (
-              <div className="py-8 text-center text-sm text-slate-400">
-                No matching results found for &quot;{query}&quot;
+              <div className="py-8 text-center text-xs text-[var(--text-secondary)]">
+                No matching results found for &quot;{query}&quot;.
               </div>
             )
           ) : (
-            <div className="py-8 text-center text-xs text-slate-400 space-y-1">
-              <p className="font-semibold text-slate-300">Quick Navigation</p>
-              <p>Type to search across events, crew ambassadors, colleges, and announcements.</p>
+            <div className="py-8 text-center text-xs text-[var(--text-secondary)]">
+              Type to search across events, students, colleges, and announcements.
             </div>
           )}
         </div>

@@ -3,7 +3,10 @@
 import React, { useState } from 'react';
 import { Hackathon, HackathonTeam, HackathonSubmission } from '@/types/campus';
 import { Button } from '@/components/ui/button';
-import { Code2, Users, Trophy, Plus, ExternalLink, Gavel } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { PageHeader } from '@/components/ui/page-header';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Plus, ExternalLink, Gavel } from 'lucide-react';
 
 interface Props {
   initialHackathons: Hackathon[];
@@ -70,7 +73,7 @@ export function HackathonsWorkspace({
       setTeams((prev) => [...prev, j.data]);
       setSelectedTeamId(j.data.id);
       setTeamName('');
-      notify(`Team "${j.data.name}" created! Invite Code: ${j.data.invite_code}`);
+      notify(`Team "${j.data.name}" created. Invite code: ${j.data.invite_code}`);
     } else {
       notify(j.error || 'Sign in to create a team');
     }
@@ -87,7 +90,7 @@ export function HackathonsWorkspace({
     if (j.success) {
       setTeams((prev) => prev.map((t) => (t.id === j.data.id ? j.data : t)));
       setInviteCode('');
-      notify(`Joined team ${j.data.name}!`);
+      notify(`Joined team ${j.data.name}.`);
     } else {
       notify(j.error || 'Invalid invite code');
     }
@@ -118,7 +121,7 @@ export function HackathonsWorkspace({
       setGithubUrl('');
       setDemoUrl('');
       selectHackathon(selected);
-      notify('Hackathon project submitted!');
+      notify('Hackathon project submitted.');
     } else {
       notify(j.error || 'Submission failed');
     }
@@ -136,7 +139,7 @@ export function HackathonsWorkspace({
     if (j.success) {
       setJudgeSubId(null);
       selectHackathon(selected);
-      notify('Evaluation recorded & leaderboard updated!');
+      notify('Evaluation recorded.');
     } else {
       notify(j.error || 'Evaluation failed');
     }
@@ -145,66 +148,60 @@ export function HackathonsWorkspace({
   return (
     <div className="space-y-6">
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 bg-emerald-950 border border-emerald-500 text-emerald-200 px-4 py-2.5 rounded-xl text-xs font-semibold shadow-2xl">
+        <div className="fixed bottom-5 right-5 z-50 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-main)] px-4 py-2.5 rounded-md text-xs font-medium shadow-md">
           {toast}
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white">Hackathon &amp; Competition Hub</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Form teams, submit GitHub repositories &amp; live demos, evaluate submissions, and track leaderboards.
-          </p>
-        </div>
-        {canCreate && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={async () => {
-              const r = await fetch('/api/campus/hackathons', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  action: 'create_hackathon',
-                  title: `Campus Sprint Hack ${new Date().getFullYear()}`,
-                  description: 'Weekend student software engineering sprint.',
-                }),
-              });
-              const j = await r.json();
-              if (j.success) {
-                setHackathons((prev) => [j.data, ...prev]);
-                notify('New hackathon published!');
-              }
-            }}
-          >
-            <Plus className="w-4 h-4 mr-1" /> Quick Host Hackathon
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        title="Hackathons"
+        description="Discover competitions, form teams, submit GitHub and demo links, and manage judge scorecards."
+        actions={
+          canCreate && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={async () => {
+                const r = await fetch('/api/campus/hackathons', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    action: 'create_hackathon',
+                    title: `Campus Sprint Hack ${new Date().getFullYear()}`,
+                    description: 'Weekend student software engineering sprint.',
+                  }),
+                });
+                const j = await r.json();
+                if (j.success) {
+                  setHackathons((prev) => [j.data, ...prev]);
+                  notify('Hackathon published.');
+                }
+              }}
+            >
+              <Plus className="w-3.5 h-3.5" /> Host hackathon
+            </Button>
+          )
+        }
+      />
 
-      {/* Hackathon Selector */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {hackathons.map((h) => (
           <div
             key={h.id}
             onClick={() => selectHackathon(h)}
-            className={`p-5 rounded-2xl border cursor-pointer transition-all ${
-              selected?.id === h.id
-                ? 'bg-emerald-500/10 border-emerald-500'
-                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
+            className={`p-5 rounded-lg border cursor-pointer transition-colors bg-[var(--bg-surface)] ${
+              selected?.id === h.id ? 'border-[var(--accent)]' : 'border-[var(--border)] hover:border-[var(--border-strong)]'
             }`}
           >
-            <div className="flex items-center justify-between gap-2 mb-1">
-              <span className="text-[10px] font-mono uppercase font-bold text-emerald-500">{h.scope.replace('_', ' ')} • {h.status}</span>
-              {h.is_sample_data && <span className="text-[10px] font-mono bg-amber-950/60 text-amber-300 px-2 py-0.5 rounded">Sample Competition</span>}
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <Badge variant="outline" size="sm">{h.scope.replace('_', ' ')} · {h.status}</Badge>
+              {h.is_sample_data && <Badge variant="warning" size="sm">Sample</Badge>}
             </div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">{h.title}</h2>
-            <p className="text-xs text-slate-500 mt-1">{h.description}</p>
-            <div className="mt-3 text-[11px] font-mono text-slate-400 flex flex-wrap gap-3">
-              <span>Team size: {h.min_team_size}-{h.max_team_size}</span>
-              <span>Submit by: {h.submission_deadline}</span>
-              {h.prize_pool && <span className="text-emerald-500">{h.prize_pool}</span>}
+            <h2 className="text-base font-semibold text-[var(--text-main)]">{h.title}</h2>
+            <p className="text-xs text-[var(--text-secondary)] mt-1">{h.description}</p>
+            <div className="mt-3 text-xs text-[var(--text-secondary)] font-mono flex flex-wrap gap-3">
+              <span>Team size: {h.min_team_size}–{h.max_team_size}</span>
+              <span>Deadline: {h.submission_deadline}</span>
             </div>
           </div>
         ))}
@@ -212,117 +209,108 @@ export function HackathonsWorkspace({
 
       {selected && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Team Creation & Join */}
           <div className="space-y-4">
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
-              <h3 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-emerald-500" /> Create Team
-              </h3>
+            <Card className="p-4 space-y-3 text-xs">
+              <h3 className="text-sm font-semibold text-[var(--text-main)]">Create or join team</h3>
               <form onSubmit={handleCreateTeam} className="space-y-2">
-                <input required value={teamName} onChange={(e) => setTeamName(e.target.value)} placeholder="Team Name" className="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800" />
-                <input value={lookingFor} onChange={(e) => setLookingFor(e.target.value)} placeholder="Looking for roles (e.g. Designer, ML)" className="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800" />
-                <Button type="submit" size="sm" variant="primary" className="w-full">Create Team</Button>
+                <input required value={teamName} onChange={(e) => setTeamName(e.target.value)} placeholder="Team name" className="ui-input text-xs" />
+                <input value={lookingFor} onChange={(e) => setLookingFor(e.target.value)} placeholder="Looking for (e.g. Designer, ML)" className="ui-input text-xs" />
+                <Button type="submit" size="sm" variant="primary" className="w-full">Create team</Button>
               </form>
 
-              <form onSubmit={handleJoinTeam} className="pt-3 border-t border-slate-200 dark:border-slate-800 flex gap-2">
-                <input required value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} placeholder="Invite Code (e.g. BIN-2026)" className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 font-mono" />
+              <form onSubmit={handleJoinTeam} className="pt-3 border-t border-[var(--border)] flex gap-2">
+                <input required value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} placeholder="Invite code (e.g. BIN-2026)" className="ui-input font-mono text-xs flex-1" />
                 <Button type="submit" size="sm" variant="outline">Join</Button>
               </form>
-            </div>
+            </Card>
 
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5 text-xs">
-              <h3 className="font-bold text-slate-900 dark:text-white">Registered Teams ({teams.length})</h3>
-              {teams.map((t) => (
-                <div key={t.id} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-900 dark:text-white">{t.name}</span>
-                    <span className="font-mono text-[10px] text-emerald-500">{t.invite_code}</span>
+            <Card>
+              <CardHeader><CardTitle>Teams ({teams.length})</CardTitle></CardHeader>
+              <CardContent className="p-0 divide-y divide-[var(--border)]">
+                {teams.map((t) => (
+                  <div key={t.id} className="px-4 py-3 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-[var(--text-main)]">{t.name}</span>
+                      <span className="font-mono text-[11px] text-[var(--accent)]">{t.invite_code}</span>
+                    </div>
+                    <p className="text-[var(--text-secondary)] mt-1">
+                      {t.members.map((m) => m.user_name).join(', ')}
+                    </p>
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    Members: {t.members.map((m) => m.user_name).join(', ')}
-                  </p>
-                </div>
-              ))}
-            </div>
+                ))}
+              </CardContent>
+            </Card>
           </div>
 
-          {/* Submission Form & Leaderboard */}
-          <div className="lg:col-span-2 space-y-5">
-            <form onSubmit={handleSubmitProject} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
-              <h3 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <Code2 className="w-4 h-4 text-cyan-500" /> Submit Team Project
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <select value={selectedTeamId} onChange={(e) => setSelectedTeamId(e.target.value)} className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800">
-                  {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                </select>
-                <input required value={projTitle} onChange={(e) => setProjTitle(e.target.value)} placeholder="Project Title" className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800" />
-                <input required type="url" value={githubUrl} onChange={(e) => setGithubUrl(e.target.value)} placeholder="GitHub Repo URL (https://...)" className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800" />
-                <input type="url" value={demoUrl} onChange={(e) => setDemoUrl(e.target.value)} placeholder="Live Demo URL (optional)" className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800" />
-              </div>
-              <input required value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder="One-line summary & problem solved" className="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800" />
-              <Button type="submit" size="sm" variant="primary" disabled={!selectedTeamId}>Submit Project</Button>
-            </form>
+          <div className="lg:col-span-2 space-y-4">
+            <Card className="p-5">
+              <form onSubmit={handleSubmitProject} className="space-y-3 text-xs">
+                <h3 className="text-sm font-semibold text-[var(--text-main)]">Submit project</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <select value={selectedTeamId} onChange={(e) => setSelectedTeamId(e.target.value)} className="ui-input text-xs">
+                    {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                  </select>
+                  <input required value={projTitle} onChange={(e) => setProjTitle(e.target.value)} placeholder="Project title" className="ui-input text-xs" />
+                  <input required type="url" value={githubUrl} onChange={(e) => setGithubUrl(e.target.value)} placeholder="GitHub URL" className="ui-input text-xs" />
+                  <input type="url" value={demoUrl} onChange={(e) => setDemoUrl(e.target.value)} placeholder="Live demo URL (optional)" className="ui-input text-xs" />
+                </div>
+                <input required value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder="One-line summary" className="ui-input text-xs" />
+                <Button type="submit" size="sm" variant="primary" disabled={!selectedTeamId}>Submit project</Button>
+              </form>
+            </Card>
 
-            {/* Leaderboard & Judge Panel */}
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <Trophy className="w-4 h-4 text-amber-400" /> Submissions &amp; Live Leaderboard ({submissions.length})
-              </h3>
-              <div className="space-y-3">
+            <Card>
+              <CardHeader><CardTitle>Submissions &amp; Leaderboard ({submissions.length})</CardTitle></CardHeader>
+              <CardContent className="p-0 divide-y divide-[var(--border)]">
                 {submissions.map((sub, idx) => (
-                  <div key={sub.id} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                  <div key={sub.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-black text-amber-400">#{sub.rank || idx + 1}</span>
-                        <span className="font-bold text-slate-900 dark:text-white text-sm">{sub.project_title}</span>
-                        <span className="text-slate-400">by {sub.team_name}</span>
+                        <span className="font-mono font-semibold text-[var(--text-secondary)]">#{sub.rank || idx + 1}</span>
+                        <span className="font-semibold text-sm text-[var(--text-main)]">{sub.project_title}</span>
+                        <span className="text-[var(--text-secondary)]">by {sub.team_name}</span>
                       </div>
-                      <p className="text-slate-500 mt-0.5">{sub.tagline}</p>
+                      <p className="text-[var(--text-secondary)] mt-0.5">{sub.tagline}</p>
                       <div className="flex items-center gap-3 mt-1.5">
-                        <a href={sub.github_url} target="_blank" rel="noreferrer" className="text-emerald-500 hover:underline inline-flex items-center gap-1">
+                        <a href={sub.github_url} target="_blank" rel="noreferrer" className="text-[var(--accent)] hover:underline inline-flex items-center gap-1">
                           GitHub <ExternalLink className="w-3 h-3" />
                         </a>
                         {sub.demo_url && (
-                          <a href={sub.demo_url} target="_blank" rel="noreferrer" className="text-cyan-500 hover:underline inline-flex items-center gap-1">
-                            Live Demo <ExternalLink className="w-3 h-3" />
+                          <a href={sub.demo_url} target="_blank" rel="noreferrer" className="text-[var(--accent)] hover:underline inline-flex items-center gap-1">
+                            Demo <ExternalLink className="w-3 h-3" />
                           </a>
                         )}
                       </div>
                     </div>
-
                     <div className="flex items-center gap-3 shrink-0">
-                      <div className="text-right">
-                        <div className="text-[10px] uppercase font-mono text-slate-400">Score</div>
-                        <div className="text-lg font-black font-mono text-emerald-500">{sub.average_score}/40</div>
-                      </div>
+                      <span className="font-mono font-semibold text-sm text-[var(--text-main)]">{sub.average_score}/40</span>
                       {canJudge && (
                         <Button size="sm" variant="outline" onClick={() => setJudgeSubId(sub.id)}>
-                          <Gavel className="w-3.5 h-3.5 mr-1" /> Judge
+                          <Gavel className="w-3.5 h-3.5" /> Score
                         </Button>
                       )}
                     </div>
                   </div>
                 ))}
-              </div>
+              </CardContent>
 
               {judgeSubId && (
-                <form onSubmit={handleEvaluate} className="p-4 rounded-xl border border-cyan-500/40 bg-cyan-950/20 space-y-3 text-xs">
-                  <h4 className="font-bold text-cyan-400">Judge Evaluation Rubric (1-10 per criterion)</h4>
+                <form onSubmit={handleEvaluate} className="m-4 p-4 rounded-md border border-[var(--border)] bg-[var(--bg-page)] space-y-3 text-xs">
+                  <h4 className="font-semibold text-[var(--text-main)]">Judge Scorecard (1–10)</h4>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    <label>Innovation <input type="number" min={1} max={10} value={scores.innovation} onChange={(e) => setScores({ ...scores, innovation: Number(e.target.value) })} className="w-full px-2 py-1 rounded bg-slate-950 border border-slate-800" /></label>
-                    <label>Execution <input type="number" min={1} max={10} value={scores.execution} onChange={(e) => setScores({ ...scores, execution: Number(e.target.value) })} className="w-full px-2 py-1 rounded bg-slate-950 border border-slate-800" /></label>
-                    <label>Impact <input type="number" min={1} max={10} value={scores.impact} onChange={(e) => setScores({ ...scores, impact: Number(e.target.value) })} className="w-full px-2 py-1 rounded bg-slate-950 border border-slate-800" /></label>
-                    <label>Presentation <input type="number" min={1} max={10} value={scores.presentation} onChange={(e) => setScores({ ...scores, presentation: Number(e.target.value) })} className="w-full px-2 py-1 rounded bg-slate-950 border border-slate-800" /></label>
+                    <label>Innovation <input type="number" min={1} max={10} value={scores.innovation} onChange={(e) => setScores({ ...scores, innovation: Number(e.target.value) })} className="ui-input mt-1" /></label>
+                    <label>Execution <input type="number" min={1} max={10} value={scores.execution} onChange={(e) => setScores({ ...scores, execution: Number(e.target.value) })} className="ui-input mt-1" /></label>
+                    <label>Impact <input type="number" min={1} max={10} value={scores.impact} onChange={(e) => setScores({ ...scores, impact: Number(e.target.value) })} className="ui-input mt-1" /></label>
+                    <label>Presentation <input type="number" min={1} max={10} value={scores.presentation} onChange={(e) => setScores({ ...scores, presentation: Number(e.target.value) })} className="ui-input mt-1" /></label>
                   </div>
-                  <input required value={scores.feedback} onChange={(e) => setScores({ ...scores, feedback: e.target.value })} placeholder="Constructive judge feedback..." className="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-800" />
+                  <input required value={scores.feedback} onChange={(e) => setScores({ ...scores, feedback: e.target.value })} placeholder="Judge feedback..." className="ui-input" />
                   <div className="flex justify-end gap-2">
                     <Button type="button" size="sm" variant="ghost" onClick={() => setJudgeSubId(null)}>Cancel</Button>
-                    <Button type="submit" size="sm" variant="primary">Save Evaluation</Button>
+                    <Button type="submit" size="sm" variant="primary">Save score</Button>
                   </div>
                 </form>
               )}
-            </div>
+            </Card>
           </div>
         </div>
       )}

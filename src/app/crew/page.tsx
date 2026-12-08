@@ -2,59 +2,54 @@ import React from 'react';
 import Link from 'next/link';
 import { db } from '@/lib/db/store';
 import { AppShell } from '@/components/layout/AppShell';
-import { Users2, MapPin, Building2, Calendar, Trophy, ArrowRight } from 'lucide-react';
+import { PageHeader } from '@/components/ui/page-header';
+import { Card } from '@/components/ui/card';
+import { MapPin, Building2, ArrowRight } from 'lucide-react';
 
 export default async function CrewDirectoryPage() {
-  const crewMembers = db.getProfiles().filter((p) => p.role === 'crew_member');
+  const members = db.getProfiles().filter((p) => p.role === 'crew_member' || p.role === 'student');
 
   return (
     <AppShell>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-black text-white">Campus Crew Directory</h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Discover and connect with student ambassadors leading technical communities across India.
-          </p>
-        </div>
+        <PageHeader
+          title="Student & Ambassador Directory"
+          description="Connect with students and chapter leads across partner institutions."
+        />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {crewMembers.map((cm) => (
-            <div key={cm.id} className="p-5 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col justify-between hover:border-slate-700 transition-all">
-              <div>
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-10 h-10 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-sm text-white shrink-0 overflow-hidden">
-                    {cm.avatar_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={cm.avatar_url} alt={cm.full_name} className="w-full h-full object-cover" />
-                    ) : (
-                      cm.full_name.slice(0, 2).toUpperCase()
-                    )}
+          {members.map((cm) => (
+            <Card key={cm.id} className="p-5 flex flex-col justify-between gap-4">
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-[var(--bg-subtle)] border border-[var(--border)] flex items-center justify-center font-semibold text-xs text-[var(--text-main)] shrink-0">
+                    {cm.full_name.slice(0, 2).toUpperCase()}
                   </div>
                   <div>
-                    <h3 className="font-bold text-white text-sm">{cm.full_name}</h3>
-                    <span className="font-mono text-[10px] text-emerald-400 font-semibold">{cm.crew_code}</span>
+                    <h3 className="font-semibold text-sm text-[var(--text-main)]">{cm.full_name}</h3>
+                    <span className="font-mono text-[11px] text-[var(--text-secondary)]">{cm.crew_code}</span>
                   </div>
                 </div>
 
-                <div className="space-y-1.5 text-xs text-slate-300">
-                  <p className="flex items-center gap-1.5 truncate text-slate-300">
-                    <Building2 className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                <div className="space-y-1 text-xs text-[var(--text-secondary)]">
+                  <p className="flex items-center gap-1.5 truncate">
+                    <Building2 className="w-3.5 h-3.5 shrink-0" />
                     <span className="truncate">{cm.college_name || 'Affiliated College'}</span>
                   </p>
-                  <p className="flex items-center gap-1.5 text-slate-400">
-                    <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                    <span>{cm.city}, {cm.state}</span>
+                  <p className="flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 shrink-0" />
+                    <span>{cm.city || 'India'}{cm.state ? `, ${cm.state}` : ''}</span>
                   </p>
                 </div>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
-                <span className="text-[11px] text-slate-400">Batch {cm.graduation_year || 2027}</span>
-                <Link href={`/crew/${cm.crew_code}`} className="font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1">
-                  Profile <ArrowRight className="w-3 h-3" />
+              <div className="pt-3 border-t border-[var(--border)] flex items-center justify-between text-xs">
+                <span className="text-[var(--text-secondary)]">Class of {cm.graduation_year || 2027}</span>
+                <Link href={`/portfolio/${cm.handle || cm.crew_code}`} className="font-medium text-[var(--accent)] hover:underline inline-flex items-center gap-1">
+                  Portfolio <ArrowRight className="w-3 h-3" />
                 </Link>
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       </div>

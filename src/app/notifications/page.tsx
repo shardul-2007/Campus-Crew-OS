@@ -3,8 +3,12 @@ import Link from 'next/link';
 import { requirePageAuth } from '@/lib/auth/session';
 import { db } from '@/lib/db/store';
 import { AppShell } from '@/components/layout/AppShell';
+import { PageHeader } from '@/components/ui/page-header';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Button } from '@/components/ui/button';
-import { Bell, CheckCircle2, Clock, ArrowRight } from 'lucide-react';
+import { Bell, ArrowRight } from 'lucide-react';
 
 export default async function NotificationsPage() {
   const user = await requirePageAuth();
@@ -12,60 +16,44 @@ export default async function NotificationsPage() {
 
   return (
     <AppShell>
-      <div className="space-y-6 max-w-4xl mx-auto">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-black text-white">Notifications</h1>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Operational updates, approval alerts, and proof verification logs.
-            </p>
-          </div>
-        </div>
+      <div className="space-y-6 max-w-3xl">
+        <PageHeader
+          title="Notifications"
+          description="Operational alerts, approval updates, registration confirmations, and verification logs."
+        />
 
-        <div className="space-y-3">
-          {notifications.map((n) => (
-            <div
-              key={n.id}
-              className={`p-4 rounded-xl border transition-all ${
-                n.is_read
-                  ? 'bg-slate-900/60 border-slate-800 text-slate-400'
-                  : 'bg-slate-900 border-emerald-500/40 text-slate-200 shadow-md shadow-emerald-950/10'
-              }`}
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex items-start gap-3">
-                  <div className={`p-2 rounded-lg mt-0.5 ${n.is_read ? 'bg-slate-800 text-slate-400' : 'bg-emerald-500/10 text-emerald-400'}`}>
-                    <Bell className="w-4 h-4" />
+        {notifications.length === 0 ? (
+          <EmptyState
+            icon={Bell}
+            title="You are all caught up"
+            description="No pending notifications for your account."
+          />
+        ) : (
+          <Card className="divide-y divide-[var(--border)]">
+            {notifications.map((n) => (
+              <div key={n.id} className="p-4 flex items-start justify-between gap-4">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-medium text-[var(--text-main)]">{n.title}</p>
+                    {!n.is_read && <Badge variant="info" size="sm">Unread</Badge>}
                   </div>
-                  <div>
-                    <h3 className={`text-sm font-bold ${n.is_read ? 'text-slate-300' : 'text-white'}`}>
-                      {n.title}
-                    </h3>
-                    <p className="text-xs text-slate-400 mt-1 leading-relaxed">{n.message}</p>
-                    <span className="text-[10px] text-slate-500 font-mono mt-2 block">
-                      {new Date(n.created_at).toLocaleString()}
-                    </span>
-                  </div>
+                  <p className="text-xs text-[var(--text-secondary)]">{n.message}</p>
+                  <p className="text-[11px] font-mono text-[var(--text-muted)]">
+                    {new Date(n.created_at).toLocaleString()}
+                  </p>
                 </div>
 
-                {n.entity_id && (
+                {n.entity_id && n.entity_type === 'event' && (
                   <Link href={`/events/${n.entity_id}`}>
-                    <Button size="sm" variant="outline" className="text-xs shrink-0">
-                      <span>View Entity</span>
-                      <ArrowRight className="w-3 h-3 ml-1" />
+                    <Button size="sm" variant="outline">
+                      View <ArrowRight className="w-3 h-3" />
                     </Button>
                   </Link>
                 )}
               </div>
-            </div>
-          ))}
-
-          {notifications.length === 0 && (
-            <div className="p-12 text-center text-xs text-slate-400 bg-slate-900 border border-slate-800 rounded-xl">
-              No notifications at this time. You&apos;re all caught up!
-            </div>
-          )}
-        </div>
+            ))}
+          </Card>
+        )}
       </div>
     </AppShell>
   );

@@ -2,8 +2,9 @@ import React from 'react';
 import { requirePageAuth } from '@/lib/auth/session';
 import { db } from '@/lib/db/store';
 import { AppShell } from '@/components/layout/AppShell';
-import { Button } from '@/components/ui/button';
-import { Bell, Sparkles, AlertTriangle, Calendar } from 'lucide-react';
+import { PageHeader } from '@/components/ui/page-header';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
 export default async function AdminAnnouncementsPage() {
   await requirePageAuth(['admin', 'analyst', 'program_manager']);
@@ -13,34 +14,29 @@ export default async function AdminAnnouncementsPage() {
   return (
     <AppShell>
       <div className="space-y-6 max-w-4xl mx-auto">
-        <div>
-          <h1 className="text-2xl font-black text-white">Broadcast Announcements</h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Publish critical notices, monthly event reminders, and handbook policy updates to student chapters.
-          </p>
-        </div>
+        <PageHeader
+          breadcrumb="Admin / Announcements"
+          title="Broadcast Announcements"
+          description="Publish notices, event reminders, and policy updates to student chapters."
+        />
 
-        <div className="space-y-4">
+        <div className="space-y-3">
           {announcements.map((ann) => (
-            <div key={ann.id} className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-white text-base">{ann.title}</span>
-                <span
-                  className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                    ann.priority === 'high' || ann.priority === 'urgent'
-                      ? 'bg-rose-950 text-rose-300 border border-rose-800'
-                      : 'bg-emerald-950 text-emerald-300 border border-emerald-800'
-                  }`}
+            <Card key={ann.id} className="p-5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-semibold text-[var(--text-main)] text-base">{ann.title}</h2>
+                <Badge
+                  variant={ann.priority === 'high' || ann.priority === 'urgent' ? 'danger' : 'success'}
                 >
-                  {ann.priority} Priority
-                </span>
+                  {ann.priority} priority
+                </Badge>
               </div>
-              <p className="text-xs text-slate-300 leading-relaxed">{ann.content}</p>
-              <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 pt-2 border-t border-slate-800">
+              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{ann.content}</p>
+              <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] pt-2.5 border-t border-[var(--border)]">
                 <span>Published by {ann.created_by_name || 'Administrator'}</span>
                 <span>{new Date(ann.published_at).toLocaleDateString()}</span>
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       </div>

@@ -53,31 +53,27 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <Link href="/" className="inline-flex items-center gap-2 mb-4">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center font-black text-black text-base">
-            CC
-          </div>
-          <span className="font-black text-2xl text-white tracking-tight">Campus Crew OS</span>
-        </Link>
-      </div>
+    <div className="min-h-screen bg-[var(--bg-page)] flex flex-col justify-center py-12 px-4">
+      <div className="mx-auto w-full max-w-md space-y-6">
+        <div className="text-center space-y-1">
+          <Link href="/" className="inline-flex items-center gap-2">
+            <div className="w-8 h-8 rounded-md bg-[var(--primary)] flex items-center justify-center font-semibold text-[var(--primary-fg)] text-xs">
+              CC
+            </div>
+            <span className="font-semibold text-lg text-[var(--text-main)]">Campus Crew OS</span>
+          </Link>
+          <p className="text-xs text-[var(--text-secondary)]">Reset your account password</p>
+        </div>
 
-      <div className="mt-4 sm:mx-auto sm:w-full sm:max-w-md px-4">
-        <div className="bg-slate-900 border border-slate-800 py-8 px-6 shadow-xl rounded-2xl sm:px-8">
-          <h1 className="text-lg font-bold text-white mb-1">Reset Password</h1>
-          <p className="text-xs text-slate-400 mb-5">
-            HMAC-signed 15-minute reset token workflow.
-          </p>
-
+        <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg p-6 shadow-sm space-y-4">
           {error && (
-            <div className="mb-4 p-3 rounded-lg bg-rose-950/70 border border-rose-800 text-rose-200 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            <div className="p-3 rounded-md bg-[var(--danger-bg)] border border-[var(--danger-border)] text-[var(--danger)] text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
           {info && (
-            <div className="mb-4 p-3 rounded-lg bg-emerald-950/70 border border-emerald-800 text-emerald-200 text-xs">
+            <div className="p-3 rounded-md bg-[var(--success-bg)] border border-[var(--success-border)] text-[var(--success)] text-xs">
               {info}
             </div>
           )}
@@ -85,18 +81,11 @@ export default function ForgotPasswordPage() {
           {step === 'request' && (
             <form onSubmit={handleRequest} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Account Email</label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="crew@example.com"
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-sm"
-                />
+                <label className="block text-xs font-medium text-[var(--text-main)] mb-1">Account email</label>
+                <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@college.edu" className="ui-input" />
               </div>
-              <Button type="submit" variant="primary" className="w-full" disabled={loading}>
-                {loading ? 'Generating token...' : 'Request Reset Token'}
+              <Button type="submit" variant="primary" className="w-full" isLoading={loading}>
+                Request reset token
               </Button>
             </form>
           )}
@@ -104,45 +93,31 @@ export default function ForgotPasswordPage() {
           {step === 'reset' && (
             <form onSubmit={handleReset} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Reset Token</label>
-                <input
-                  type="text"
-                  required
-                  value={token}
-                  onChange={(e) => setToken(e.target.value)}
-                  placeholder="Paste reset token"
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs font-mono"
-                />
+                <label className="block text-xs font-medium text-[var(--text-main)] mb-1">Reset token</label>
+                <input type="text" required value={token} onChange={(e) => setToken(e.target.value)} className="ui-input font-mono text-xs" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">New Password (min 8 chars)</label>
-                <input
-                  type="password"
-                  required
-                  minLength={8}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-sm"
-                />
+                <label className="block text-xs font-medium text-[var(--text-main)] mb-1">New password (min 8 characters)</label>
+                <input type="password" required minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="ui-input" />
               </div>
-              <Button type="submit" variant="primary" className="w-full" disabled={loading}>
-                {loading ? 'Updating...' : 'Update Password'}
+              <Button type="submit" variant="primary" className="w-full" isLoading={loading}>
+                Update password
               </Button>
             </form>
           )}
 
           {step === 'done' && (
             <div className="text-center py-4 space-y-2">
-              <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto" />
-              <p className="text-sm font-bold text-white">Password updated! Redirecting to sign in...</p>
+              <CheckCircle2 className="w-7 h-7 text-[var(--success)] mx-auto" />
+              <p className="text-sm font-medium text-[var(--text-main)]">Password updated. Redirecting to sign in...</p>
             </div>
           )}
 
-          <div className="mt-6 text-center text-xs text-slate-400">
-            <Link href="/login" className="text-emerald-400 font-semibold hover:underline">
-              Back to Sign In
+          <p className="text-center text-xs text-[var(--text-secondary)]">
+            <Link href="/login" className="text-[var(--accent)] hover:underline">
+              Back to sign in
             </Link>
-          </div>
+          </p>
         </div>
       </div>
     </div>

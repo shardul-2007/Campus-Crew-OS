@@ -1,9 +1,9 @@
 import React from 'react';
-import Link from 'next/link';
 import { requirePageAuth } from '@/lib/auth/session';
 import { db } from '@/lib/db/store';
 import { AppShell } from '@/components/layout/AppShell';
 import { ProofVerificationList } from '@/components/proof/ProofVerificationList';
+import { PageHeader } from '@/components/ui/page-header';
 
 export default async function ProofVerificationPage() {
   await requirePageAuth(['analyst', 'admin', 'program_manager']);
@@ -13,12 +13,11 @@ export default async function ProofVerificationPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-black text-white">Proof Verification Queue</h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Audit submitted event photographs, attendance records, and contest platform screenshots.
-          </p>
-        </div>
+        <PageHeader
+          breadcrumb="Admin / Proof Queue"
+          title="Proof Verification Queue"
+          description="Audit submitted event photographs, attendance records, and contest screenshots."
+        />
 
         <ProofVerificationList initialProofs={proofs} />
       </div>

@@ -1,102 +1,58 @@
 import React from 'react';
 import { requirePageAuth } from '@/lib/auth/session';
 import { AppShell } from '@/components/layout/AppShell';
-import { Button } from '@/components/ui/button';
-import { User, Bell, Shield, Lock, CheckCircle2 } from 'lucide-react';
+import { PageHeader } from '@/components/ui/page-header';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { normalizeRole } from '@/lib/permissions/rbac';
 
 export default async function SettingsPage() {
   const user = await requirePageAuth();
 
   return (
     <AppShell>
-      <div className="space-y-6 max-w-4xl mx-auto">
-        <div>
-          <h1 className="text-2xl font-black text-white">Account Settings</h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Manage your ambassador profile, credentials, and notification preferences.
-          </p>
-        </div>
+      <div className="space-y-6 max-w-3xl">
+        <PageHeader
+          title="Settings"
+          description="Account identity, institutional affiliation, and session security."
+        />
 
-        {/* Profile Card */}
-        <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
-          <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-            <User className="w-4 h-4 text-emerald-400" />
-            Ambassador Profile
-          </h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <Card>
+          <CardHeader><CardTitle>Account profile</CardTitle></CardHeader>
+          <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             <div>
-              <label className="block text-slate-400 mb-1">Full Name</label>
-              <input
-                type="text"
-                disabled
-                defaultValue={user.full_name}
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-300 font-semibold cursor-not-allowed"
-              />
+              <label className="block font-medium text-[var(--text-secondary)] mb-1">Full name</label>
+              <input type="text" disabled defaultValue={user.full_name} className="ui-input opacity-80" />
             </div>
-
             <div>
-              <label className="block text-slate-400 mb-1">Official Crew Code</label>
-              <input
-                type="text"
-                disabled
-                defaultValue={user.crew_code}
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-emerald-400 font-mono font-bold cursor-not-allowed"
-              />
+              <label className="block font-medium text-[var(--text-secondary)] mb-1">Member ID</label>
+              <input type="text" disabled defaultValue={user.crew_code} className="ui-input font-mono opacity-80" />
             </div>
-
             <div>
-              <label className="block text-slate-400 mb-1">Email Address</label>
-              <input
-                type="email"
-                disabled
-                defaultValue={user.email}
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-300 font-mono cursor-not-allowed"
-              />
+              <label className="block font-medium text-[var(--text-secondary)] mb-1">Email address</label>
+              <input type="email" disabled defaultValue={user.email} className="ui-input font-mono opacity-80" />
             </div>
-
             <div>
-              <label className="block text-slate-400 mb-1">Assigned Role</label>
-              <input
-                type="text"
-                disabled
-                defaultValue={user.role}
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-cyan-400 font-semibold uppercase cursor-not-allowed"
-              />
+              <label className="block font-medium text-[var(--text-secondary)] mb-1">Role</label>
+              <input type="text" disabled defaultValue={normalizeRole(user.role).replace('_', ' ')} className="ui-input capitalize opacity-80" />
             </div>
-
             <div className="md:col-span-2">
-              <label className="block text-slate-400 mb-1">College Chapter</label>
-              <input
-                type="text"
-                disabled
-                defaultValue={user.college_name || 'COEP Pune Chapter'}
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-300 cursor-not-allowed"
-              />
+              <label className="block font-medium text-[var(--text-secondary)] mb-1">Institution</label>
+              <input type="text" disabled defaultValue={user.institution_name || user.college_name || 'Partner Institution'} className="ui-input opacity-80" />
             </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
 
-        {/* Security & Access */}
-        <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
-          <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-            <Lock className="w-4 h-4 text-emerald-400" />
-            Security & Authentication
-          </h2>
-          <p className="text-xs text-slate-400">
-            Sessions are secured using httpOnly cookies and role-based access control.
-          </p>
-
-          <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs flex items-center justify-between">
+        <Card>
+          <CardHeader><CardTitle>Session &amp; security</CardTitle></CardHeader>
+          <CardContent className="flex items-center justify-between text-xs">
             <div>
-              <p className="font-semibold text-slate-200">Supabase Auth Session</p>
-              <p className="text-slate-500 text-[11px]">Valid encrypted session token</p>
+              <p className="font-medium text-[var(--text-main)]">HMAC-SHA256 Signed Session Cookie</p>
+              <p className="text-[var(--text-secondary)] mt-0.5">Protected with httpOnly and sameSite=lax flags.</p>
             </div>
-            <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 font-mono text-[10px]">
-              ACTIVE
-            </span>
-          </div>
-        </div>
+            <Badge variant="success" size="sm">Active</Badge>
+          </CardContent>
+        </Card>
       </div>
     </AppShell>
   );

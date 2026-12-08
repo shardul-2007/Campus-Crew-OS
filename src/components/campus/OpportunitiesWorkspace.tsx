@@ -3,7 +3,10 @@
 import React, { useState } from 'react';
 import { Opportunity, OpportunityApplication } from '@/types/campus';
 import { Button } from '@/components/ui/button';
-import { Bookmark, ExternalLink, Plus, Search, Clock, MapPin, CheckCircle2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { PageHeader } from '@/components/ui/page-header';
+import { Card } from '@/components/ui/card';
+import { Bookmark, ExternalLink, Plus, Search, Clock, MapPin } from 'lucide-react';
 
 interface Props {
   initialOpportunities: Opportunity[];
@@ -104,7 +107,7 @@ export function OpportunitiesWorkspace({ initialOpportunities, initialApplicatio
       setOrganization('');
       setOfficialUrl('');
       setDescription('');
-      notify('Opportunity published!');
+      notify('Opportunity published.');
     } else {
       notify(j.error || 'Failed to publish');
     }
@@ -113,124 +116,115 @@ export function OpportunitiesWorkspace({ initialOpportunities, initialApplicatio
   return (
     <div className="space-y-6">
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 bg-emerald-950 border border-emerald-500 text-emerald-200 px-4 py-2.5 rounded-xl text-xs font-semibold shadow-2xl">
+        <div className="fixed bottom-5 right-5 z-50 bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-main)] px-4 py-2.5 rounded-md text-xs font-medium shadow-md">
           {toast}
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white">Opportunity Discovery Engine</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Internships, jobs, scholarships, fellowships, research, and campus programs. Sample entries are clearly labeled.
-          </p>
-        </div>
-        {canPublish && (
-          <Button variant="primary" size="sm" onClick={() => setShowCreate(!showCreate)}>
-            <Plus className="w-4 h-4 mr-1" /> Publish Opportunity
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        title="Opportunities"
+        description="Discover internships, jobs, scholarships, fellowships, and research openings. Sample entries are clearly marked."
+        actions={
+          canPublish && (
+            <Button variant="primary" size="sm" onClick={() => setShowCreate(!showCreate)}>
+              <Plus className="w-3.5 h-3.5" /> Publish opportunity
+            </Button>
+          )
+        }
+      />
 
       {showCreate && (
-        <form onSubmit={handlePublish} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-500/40 space-y-3 text-xs">
-          <h2 className="text-sm font-bold text-emerald-500">Publish Verified Opportunity</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Opportunity Title" className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800" />
-            <input required value={organization} onChange={(e) => setOrganization(e.target.value)} placeholder="Organization" className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800" />
-            <select value={newCategory} onChange={(e) => setNewCategory(e.target.value)} className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800">
-              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
-            <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Location" className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800" />
-            <select value={newMode} onChange={(e) => setNewMode(e.target.value as any)} className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800">
-              <option value="remote">Remote</option>
-              <option value="hybrid">Hybrid</option>
-              <option value="onsite">On-site</option>
-            </select>
-            <input required type="url" value={officialUrl} onChange={(e) => setOfficialUrl(e.target.value)} placeholder="Official Application URL (https://...)" className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800" />
-            <input value={compensation} onChange={(e) => setCompensation(e.target.value)} placeholder="Stipend / Compensation" className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800" />
-            <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800" />
-            <input value={skillsText} onChange={(e) => setSkillsText(e.target.value)} placeholder="Required skills (comma-separated)" className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800" />
-          </div>
-          <input value={eligibility} onChange={(e) => setEligibility(e.target.value)} placeholder="Eligibility criteria" className="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800" />
-          <textarea required rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Role / opportunity details..." className="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800" />
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setShowCreate(false)}>Cancel</Button>
-            <Button type="submit" variant="primary" size="sm">Publish</Button>
-          </div>
-        </form>
+        <Card className="p-5">
+          <form onSubmit={handlePublish} className="space-y-3 text-xs">
+            <h2 className="text-sm font-semibold text-[var(--text-main)]">Publish opportunity</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" className="ui-input" />
+              <input required value={organization} onChange={(e) => setOrganization(e.target.value)} placeholder="Organization" className="ui-input" />
+              <select value={newCategory} onChange={(e) => setNewCategory(e.target.value)} className="ui-input">
+                {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+              <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Location" className="ui-input" />
+              <select value={newMode} onChange={(e) => setNewMode(e.target.value as any)} className="ui-input">
+                <option value="remote">Remote</option>
+                <option value="hybrid">Hybrid</option>
+                <option value="onsite">On-site</option>
+              </select>
+              <input required type="url" value={officialUrl} onChange={(e) => setOfficialUrl(e.target.value)} placeholder="Official URL (https://...)" className="ui-input" />
+              <input value={compensation} onChange={(e) => setCompensation(e.target.value)} placeholder="Stipend / Compensation" className="ui-input" />
+              <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className="ui-input" />
+              <input value={skillsText} onChange={(e) => setSkillsText(e.target.value)} placeholder="Required skills (comma-separated)" className="ui-input" />
+            </div>
+            <input value={eligibility} onChange={(e) => setEligibility(e.target.value)} placeholder="Eligibility criteria" className="ui-input" />
+            <textarea required rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description..." className="ui-textarea" />
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" size="sm" onClick={() => setShowCreate(false)}>Cancel</Button>
+              <Button type="submit" variant="primary" size="sm">Publish</Button>
+            </div>
+          </form>
+        </Card>
       )}
 
-      {/* Search & Filters */}
-      <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row gap-3">
+      <Card className="p-3 flex flex-col md:flex-row gap-2.5">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search title, organization, or skill..." className="w-full pl-9 pr-3 py-1.5 bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs" />
+          <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-2.5" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search title, organization, or skill..." className="ui-input pl-8 text-xs" />
         </div>
-        <select value={category} onChange={(e) => setCategory(e.target.value)} className="bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-1.5 text-xs">
-          <option value="all">All Categories</option>
+        <select value={category} onChange={(e) => setCategory(e.target.value)} className="ui-input md:w-48 text-xs">
+          <option value="all">All categories</option>
           {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
-        <select value={workMode} onChange={(e) => setWorkMode(e.target.value)} className="bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-1.5 text-xs">
-          <option value="all">All Work Modes</option>
+        <select value={workMode} onChange={(e) => setWorkMode(e.target.value)} className="ui-input md:w-36 text-xs">
+          <option value="all">All work modes</option>
           <option value="remote">Remote</option>
           <option value="hybrid">Hybrid</option>
           <option value="onsite">On-site</option>
         </select>
-      </div>
+      </Card>
 
-      {/* Opportunity Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {filtered.map((opp) => {
           const app = applications.find((a) => a.opportunity_id === opp.id);
           return (
-            <div key={opp.id} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-4">
+            <Card key={opp.id} className="p-5 flex flex-col justify-between gap-4">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
-                      {opp.category}
-                    </span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-slate-100 dark:bg-slate-800 text-slate-500">
-                      {opp.work_mode}
-                    </span>
-                    {opp.is_sample_data && (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-amber-950/60 text-amber-300 border border-amber-800">
-                        Sample Data
-                      </span>
-                    )}
+                  <div className="flex items-center gap-1.5">
+                    <Badge variant="outline" size="sm">{opp.category}</Badge>
+                    <Badge variant="default" size="sm">{opp.work_mode}</Badge>
+                    {opp.is_sample_data && <Badge variant="warning" size="sm">Sample</Badge>}
                   </div>
-                  <span className="text-[11px] font-mono text-slate-400 flex items-center gap-1">
-                    <Clock className="w-3 h-3" /> Due {opp.deadline}
+                  <span className="text-xs text-[var(--text-secondary)] font-mono inline-flex items-center gap-1">
+                    <Clock className="w-3 h-3" /> {opp.deadline}
                   </span>
                 </div>
 
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">{opp.title}</h3>
-                <p className="text-xs font-semibold text-emerald-500">{opp.organization}</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">{opp.description}</p>
-                <div className="text-[11px] text-slate-500 flex flex-wrap gap-3">
-                  <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {opp.location}</span>
-                  {opp.compensation && <span>Compensation: <strong>{opp.compensation}</strong></span>}
+                <div>
+                  <h3 className="text-sm font-semibold text-[var(--text-main)]">{opp.title}</h3>
+                  <p className="text-xs font-medium text-[var(--accent)] mt-0.5">{opp.organization}</p>
                 </div>
-                <p className="text-[11px] text-slate-400">Eligibility: {opp.eligibility}</p>
+
+                <p className="text-xs text-[var(--text-secondary)]">{opp.description}</p>
+                <div className="text-xs text-[var(--text-secondary)] flex flex-wrap gap-3">
+                  <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3" /> {opp.location}</span>
+                  {opp.compensation && <span>{opp.compensation}</span>}
+                </div>
+                <p className="text-[11px] text-[var(--text-muted)]">Eligibility: {opp.eligibility}</p>
 
                 <div className="flex flex-wrap gap-1 pt-1">
                   {opp.required_skills.map((s) => (
-                    <span key={s} className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[10px] font-mono">
-                      {s}
-                    </span>
+                    <Badge key={s} variant="default" size="sm">{s}</Badge>
                   ))}
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <div className="pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => handleTrack(opp.id, 'bookmarked')}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border ${
+                    className={`inline-flex items-center gap-1 px-2.5 h-8 rounded-md text-xs border transition-colors ${
                       app?.status === 'bookmarked'
-                        ? 'bg-amber-500/15 border-amber-500 text-amber-400'
-                        : 'border-slate-300 dark:border-slate-700 text-slate-500'
+                        ? 'bg-[var(--warning-bg)] border-[var(--warning-border)] text-[var(--warning)]'
+                        : 'border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
                     }`}
                   >
                     <Bookmark className="w-3 h-3" /> Save
@@ -238,7 +232,7 @@ export function OpportunitiesWorkspace({ initialOpportunities, initialApplicatio
                   <select
                     value={app?.status || ''}
                     onChange={(e) => e.target.value && handleTrack(opp.id, e.target.value as any)}
-                    className="bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg px-2 py-1 text-xs"
+                    className="h-8 bg-[var(--bg-surface)] border border-[var(--border)] rounded-md px-2 text-xs text-[var(--text-main)]"
                   >
                     <option value="">Track status...</option>
                     <option value="applied">Applied</option>
@@ -251,11 +245,11 @@ export function OpportunitiesWorkspace({ initialOpportunities, initialApplicatio
 
                 <a href={opp.official_url} target="_blank" rel="noreferrer">
                   <Button size="sm" variant="primary">
-                    Apply <ExternalLink className="w-3 h-3 ml-1" />
+                    Apply <ExternalLink className="w-3 h-3" />
                   </Button>
                 </a>
               </div>
-            </div>
+            </Card>
           );
         })}
       </div>
