@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/lib/db/store';
 import { requireRole } from '@/lib/auth/session';
-import { handleApiError } from '@/lib/auth/api-helper';
+import { handleApiError, paginate, parsePagination } from '@/lib/auth/api-helper';
 import { validateSafeUrl } from '@/lib/security/upload';
 
 const createEventSchema = z.object({
@@ -28,8 +28,7 @@ export async function GET(req: NextRequest) {
   const search = searchParams.get('q') || undefined;
   const platform = searchParams.get('platform') || undefined;
   const risk = searchParams.get('risk') || undefined;
-  const page = Math.max(1, Number(searchParams.get('page') || 1));
-  const limit = Math.min(200, Math.max(1, Number(searchParams.get('limit') || 100)));
+  const { page, limit } = parsePagination(searchParams, 100, 200);
 
   const events = db.getEvents({
     status,
@@ -40,14 +39,13 @@ export async function GET(req: NextRequest) {
     risk,
   });
 
-  const total = events.length;
-  const paginated = events.slice((page - 1) * limit, page * limit);
+  const paged = paginate(events, page, limit);
 
   return NextResponse.json({
     success: true,
-    count: total,
-    data: paginated,
-    pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+    count: paged.pagination.total,
+    data: paged.data,
+    pagination: paged.pagination,
   });
 }
 

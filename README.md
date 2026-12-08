@@ -120,10 +120,11 @@ Defined relationally in [`prisma/schema.prisma`](prisma/schema.prisma) and SQL m
 
 ## 13. Testing Methodology
 
-Three automated TypeScript test suites executed via `npm test`:
+Four automated TypeScript test suites executed via `npm test`:
 - `tests/e2e-workflow.test.ts` — 15-step event operational lifecycle (draft -> submission -> approval -> live execution -> winners -> proofs -> report -> verification -> impact score).
 - `tests/campus-os-e2e.test.ts` — Password hashing, HMAC tamper rejection, rate limiting, upload/URL sanitization, all 7 RBAC role rules, cross-institution placement privacy, student registration -> club -> event capacity waitlist -> QR check-in -> certificate duplicate/revocation flow, activities, hackathons, opportunities, and academics.
 - `tests/unit-intelligence.test.ts` — Unit and cross-module tests for opportunity ranking/CGPA eligibility, exact & fuzzy duplicate activity detection (`DuplicateActivityError`), 75% attendance deficit math, verified-only achievement synthesis, low-participation event detection, and QR check-in -> verified portfolio activity auto-sync.
+- `tests/api-and-security.test.ts` — Direct Route Handler tests (`401` unauthenticated rejection across 13 protected endpoints, pagination bounds, `404` handling), token purpose/expiration isolation, XSS/path-traversal upload guards, cross-institution RBAC, notification IDOR guard, and O(1) index/analytics accuracy.
 
 ## 14. Setup Instructions
 
@@ -157,8 +158,8 @@ Defined in [`.env.example`](.env.example):
 
 ## 17. Assumptions and Limitations
 
-- **Runtime Store Adapter**: For zero-config local execution and automated CI runs without an external PostgreSQL daemon, `src/lib/db/store.ts` persists state to `.campus_crew_os_data.json` instead of querying Prisma directly at runtime; a PostgreSQL/Prisma schema and SQL migrations are provided alongside it.
-- **Vercel Ephemeral Filesystem Note**: In serverless deployments without an external Postgres connection wired into `store.ts`, mutations written to `/tmp` or local JSON are per-instance; attaching a Postgres runtime repository is required for durable multi-instance production scale.
+- **Runtime Store Adapter**: For zero-config local execution and automated CI runs without an external PostgreSQL daemon, `src/lib/db/store.ts` persists state to compact JSON (`.campus_crew_os_data.json` in CWD locally, or `os.tmpdir()` when `VERCEL` is set) with in-memory `Map` O(1) lookup indexes; a normalized PostgreSQL/Prisma schema and SQL migrations are provided alongside it.
+- **Vercel Ephemeral Filesystem Note**: In serverless deployments without an external Postgres connection wired into `store.ts`, mutations written to `os.tmpdir()` (`/tmp`) are ephemeral per serverless instance and reset across cold starts; wiring a Postgres runtime repository is required for durable multi-instance production persistence.
 - **In-Memory Rate Limiter**: `checkRateLimit` uses an in-process bounded `Map` (`MAX_BUCKETS = 10_000`); multi-region production deployments should back it with Redis.
 - **Sample Seed Data**: Pre-seeded opportunities, placement drives, and hackathons are marked `is_sample_data: true` and do not represent live corporate recruiting feeds.
 

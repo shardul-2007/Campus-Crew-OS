@@ -73,7 +73,10 @@ export default function SignupPage() {
 
         <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg p-6 shadow-sm space-y-4">
           {error && (
-            <div className="p-3 rounded-md bg-[var(--danger-bg)] border border-[var(--danger-border)] text-[var(--danger)] text-xs flex items-center gap-2">
+            <div
+              role="alert"
+              className="p-3 rounded-md bg-[var(--danger-bg)] border border-[var(--danger-border)] text-[var(--danger)] text-xs flex items-center gap-2"
+            >
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -81,19 +84,19 @@ export default function SignupPage() {
 
           <form onSubmit={handleSubmit} className="space-y-3.5">
             <div>
-              <label className="block text-xs font-medium text-[var(--text-main)] mb-1">Full name</label>
-              <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="e.g. Ananya Deshmukh" className="ui-input" />
+              <label htmlFor="signup-name" className="block text-xs font-medium text-[var(--text-main)] mb-1">Full name</label>
+              <input id="signup-name" type="text" autoComplete="name" required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="e.g. Ananya Deshmukh" className="ui-input" />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[var(--text-main)] mb-1">Email address</label>
-              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@college.edu" className="ui-input" />
+              <label htmlFor="signup-email" className="block text-xs font-medium text-[var(--text-main)] mb-1">Email address</label>
+              <input id="signup-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@college.edu" className="ui-input" />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[var(--text-main)] mb-1">Role</label>
-                <select value={role} onChange={(e) => setRole(e.target.value as any)} className="ui-input">
+                <label htmlFor="signup-role" className="block text-xs font-medium text-[var(--text-main)] mb-1">Role</label>
+                <select id="signup-role" value={role} onChange={(e) => setRole(e.target.value as 'student' | 'faculty' | 'club_admin' | 'event_organizer' | 'placement_cell')} className="ui-input">
                   <option value="student">Student</option>
                   <option value="faculty">Faculty / Mentor</option>
                   <option value="club_admin">Club Admin</option>
@@ -126,8 +129,8 @@ export default function SignupPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[var(--text-main)] mb-1">Password (min 8 characters)</label>
-              <input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="ui-input" />
+              <label htmlFor="signup-password" className="block text-xs font-medium text-[var(--text-main)] mb-1">Password (min 8 characters)</label>
+              <input id="signup-password" type="password" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="ui-input" />
             </div>
 
             <Button type="submit" variant="primary" className="w-full" isLoading={loading}>

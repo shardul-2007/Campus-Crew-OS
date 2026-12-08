@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import QRCode from 'qrcode';
 import { requireRole } from '@/lib/auth/session';
-import { handleApiError } from '@/lib/auth/api-helper';
+import { handleApiError, paginate, parsePagination } from '@/lib/auth/api-helper';
 import { campusRepo } from '@/lib/db/campus-repo';
 import { db } from '@/lib/db/store';
 
@@ -18,7 +18,9 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: true, data: { ...result, qrDataUrl, verifyUrl } });
     }
 
-    return NextResponse.json({ success: true, data: db.getEventCertificates() });
+    const { page, limit } = parsePagination(searchParams, 50, 200);
+    const paged = paginate(db.getEventCertificates(), page, limit);
+    return NextResponse.json({ success: true, data: paged.data, pagination: paged.pagination });
   } catch (err) {
     return handleApiError(err);
   }

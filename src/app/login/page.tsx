@@ -81,7 +81,10 @@ export default function LoginPage() {
 
         <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg p-6 shadow-sm space-y-5">
           {error && (
-            <div className="p-3 rounded-md bg-[var(--danger-bg)] border border-[var(--danger-border)] text-[var(--danger)] text-xs flex items-center gap-2">
+            <div
+              role="alert"
+              className="p-3 rounded-md bg-[var(--danger-bg)] border border-[var(--danger-border)] text-[var(--danger)] text-xs flex items-center gap-2"
+            >
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -89,9 +92,11 @@ export default function LoginPage() {
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-[var(--text-main)] mb-1">Email address</label>
+              <label htmlFor="login-email" className="block text-xs font-medium text-[var(--text-main)] mb-1">Email address</label>
               <input
+                id="login-email"
                 type="email"
+                autoComplete="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -102,13 +107,15 @@ export default function LoginPage() {
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-medium text-[var(--text-main)]">Password</label>
+                <label htmlFor="login-password" className="block text-xs font-medium text-[var(--text-main)]">Password</label>
                 <Link href="/forgot-password" className="text-xs text-[var(--accent)] hover:underline">
                   Forgot password?
                 </Link>
               </div>
               <input
+                id="login-password"
                 type="password"
+                autoComplete="current-password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

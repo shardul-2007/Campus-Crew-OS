@@ -12,8 +12,20 @@ interface Props {
   isOrganizer: boolean;
 }
 
+interface RegistrationState {
+  totalRegistrations: number;
+  confirmedCount: number;
+  waitlistedCount: number;
+  attendedCount: number;
+  myRegistration?: {
+    status: string;
+    qr_token: string;
+  } | null;
+  myQrDataUrl?: string | null;
+}
+
 export function EventRegistrationPanel({ eventId, eventTitle, isOrganizer }: Props) {
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<RegistrationState | null>(null);
   const [teamName, setTeamName] = useState('');
   const [qrInput, setQrInput] = useState('');
   const [msg, setMsg] = useState<string | null>(null);

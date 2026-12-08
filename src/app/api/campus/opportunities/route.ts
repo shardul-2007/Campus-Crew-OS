@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAuth, requireRole, getCurrentUser } from '@/lib/auth/session';
-import { handleApiError } from '@/lib/auth/api-helper';
+import { handleApiError, paginate, parsePagination } from '@/lib/auth/api-helper';
 import { campusRepo } from '@/lib/db/campus-repo';
 import { validateSafeUrl } from '@/lib/security/upload';
 import { rankOpportunitiesForStudent } from '@/lib/intelligence/engine';
@@ -28,8 +28,7 @@ export async function GET(req: NextRequest) {
     const workMode = searchParams.get('workMode') || undefined;
     const q = searchParams.get('q') || undefined;
     const sort = searchParams.get('sort') || 'latest';
-    const page = Math.max(1, Number(searchParams.get('page') || 1));
-    const limit = Math.min(100, Math.max(1, Number(searchParams.get('limit') || 50)));
+    const { page, limit } = parsePagination(searchParams, 50, 100);
 
     let opportunities = campusRepo.getOpportunities({ category, workMode, q });
     const user = await getCurrentUser();
@@ -50,17 +49,16 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const total = opportunities.length;
-    const paginated = opportunities.slice((page - 1) * limit, page * limit);
+    const paged = paginate(opportunities, page, limit);
 
     return NextResponse.json({
       success: true,
       data: {
-        opportunities: paginated,
+        opportunities: paged.data,
         applications,
         recommendations,
       },
-      pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+      pagination: paged.pagination,
     });
   } catch (err) {
     return handleApiError(err);

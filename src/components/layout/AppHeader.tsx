@@ -95,6 +95,7 @@ export function AppHeader({ currentUser, unreadCount = 0 }: Props) {
           <>
             <Link
               href="/notifications"
+              aria-label={`Notifications (${unreadCount} unread)`}
               className="relative h-8 w-8 inline-flex items-center justify-center rounded-md bg-[var(--bg-surface)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-[var(--bg-subtle)] transition-colors"
               title="Notifications"
             >
@@ -110,6 +111,9 @@ export function AppHeader({ currentUser, unreadCount = 0 }: Props) {
             <div className="relative">
               <button
                 type="button"
+                aria-label="Open account menu"
+                aria-expanded={menuOpen}
+                aria-haspopup="menu"
                 onClick={() => setMenuOpen(!menuOpen)}
                 className="flex items-center gap-2 h-8 pl-1.5 pr-2.5 rounded-md border border-[var(--border)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-xs transition-colors"
               >
@@ -122,7 +126,11 @@ export function AppHeader({ currentUser, unreadCount = 0 }: Props) {
               </button>
 
               {menuOpen && (
-                <div className="absolute right-0 mt-1.5 w-56 bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg shadow-lg py-1.5 z-50 text-xs">
+                <div
+                  role="menu"
+                  aria-label="Account actions"
+                  className="absolute right-0 mt-1.5 w-56 bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg shadow-lg py-1.5 z-50 text-xs"
+                >
                   <div className="px-3 py-2 border-b border-[var(--border)]">
                     <p className="font-semibold text-[var(--text-main)] truncate">{currentUser.full_name}</p>
                     <p className="text-[11px] text-[var(--text-secondary)] capitalize">

@@ -4,11 +4,19 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, Calendar, Users, Building, Bell, ArrowRight, Loader2 } from 'lucide-react';
 
+interface SearchResult {
+  type: 'event' | 'crew' | 'college' | 'announcement';
+  id: string;
+  title: string;
+  subtitle: string;
+  url: string;
+}
+
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
-  const [results, setResults] = useState<any[]>([]);
+  const [results, setResults] = useState<SearchResult[]>([]);
   const router = useRouter();
 
   useEffect(() => {
@@ -57,13 +65,19 @@ export function CommandPalette() {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-slate-900/50">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Global workspace search"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-slate-900/50"
+    >
       <div className="w-full max-w-xl bg-[var(--bg-surface)] border border-[var(--border)] rounded-lg shadow-xl overflow-hidden">
         <div className="flex items-center px-3.5 border-b border-[var(--border)]">
           <Search className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
           <input
             type="text"
             autoFocus
+            aria-label="Search events, members, colleges, announcements"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search events, members, colleges, announcements..."
@@ -71,6 +85,8 @@ export function CommandPalette() {
           />
           {loading && <Loader2 className="w-4 h-4 text-[var(--accent)] animate-spin mr-2" />}
           <button
+            type="button"
+            aria-label="Close search dialog"
             onClick={() => setOpen(false)}
             className="text-[11px] font-mono px-1.5 py-0.5 bg-[var(--bg-subtle)] text-[var(--text-secondary)] rounded border border-[var(--border)]"
           >

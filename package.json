@@ -10,7 +10,7 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "prisma:generate": "prisma generate",
-    "test": "tsx tests/e2e-workflow.test.ts && tsx tests/campus-os-e2e.test.ts && tsx tests/unit-intelligence.test.ts"
+    "test": "tsx tests/e2e-workflow.test.ts && tsx tests/campus-os-e2e.test.ts && tsx tests/unit-intelligence.test.ts && tsx tests/api-and-security.test.ts"
   },
   "dependencies": {
     "@forge/api": "^8.5.0",

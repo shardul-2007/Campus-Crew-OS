@@ -1,4 +1,5 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import {
   Profile,
@@ -144,13 +145,36 @@ interface AppDatabase {
   announcements: Announcement[];
 }
 
-const DATA_FILE_PATH = path.join(process.cwd(), '.campus_crew_os_data.json');
+const DATA_FILE_PATH = path.join(
+  process.env.VERCEL ? os.tmpdir() : process.cwd(),
+  '.campus_crew_os_data.json'
+);
 
 class DataStore {
   private db: AppDatabase;
+  private profileById = new Map<string, Profile>();
+  private profileByEmail = new Map<string, Profile>();
+  private eventById = new Map<string, EventRecord>();
+  private eventByCode = new Map<string, EventRecord>();
 
   constructor() {
     this.db = this.loadOrInitialize();
+    this.rebuildIndexes();
+  }
+
+  private rebuildIndexes() {
+    this.profileById.clear();
+    this.profileByEmail.clear();
+    for (const p of this.db.profiles) {
+      this.profileById.set(p.id, p);
+      this.profileByEmail.set(p.email.toLowerCase(), p);
+    }
+    this.eventById.clear();
+    this.eventByCode.clear();
+    for (const e of this.db.events) {
+      this.eventById.set(e.id, e);
+      this.eventByCode.set(e.event_code.toUpperCase(), e);
+    }
   }
 
   private hydrateDatabase(rawDb: Partial<AppDatabase>): AppDatabase {
@@ -333,13 +357,14 @@ class DataStore {
 
   private saveToDisk(data: AppDatabase) {
     try {
-      fs.writeFileSync(DATA_FILE_PATH, JSON.stringify(data, null, 2), 'utf-8');
+      fs.writeFileSync(DATA_FILE_PATH, JSON.stringify(data), 'utf-8');
     } catch (err) {
       console.error('Failed to persist database to file:', err);
     }
   }
 
   private persist() {
+    this.rebuildIndexes();
     this.saveToDisk(this.db);
   }
 
@@ -357,11 +382,12 @@ class DataStore {
   }
 
   getProfileById(id: string): Profile | undefined {
-    return this.db.profiles.find((p) => p.id === id);
+    return this.profileById.get(id) || this.db.profiles.find((p) => p.id === id);
   }
 
   getProfileByEmail(email: string): Profile | undefined {
-    return this.db.profiles.find((p) => p.email.toLowerCase() === email.toLowerCase());
+    const clean = email.toLowerCase();
+    return this.profileByEmail.get(clean) || this.db.profiles.find((p) => p.email.toLowerCase() === clean);
   }
 
   getProfileByHandle(handle: string): Profile | undefined {
@@ -520,11 +546,12 @@ class DataStore {
   }
 
   getEventByCode(eventCode: string): EventRecord | undefined {
-    return this.db.events.find((e) => e.event_code.toUpperCase() === eventCode.toUpperCase());
+    const upper = eventCode.toUpperCase();
+    return this.eventByCode.get(upper) || this.db.events.find((e) => e.event_code.toUpperCase() === upper);
   }
 
   getEventById(id: string): EventRecord | undefined {
-    return this.db.events.find((e) => e.id === id);
+    return this.eventById.get(id) || this.db.events.find((e) => e.id === id);
   }
 
   createEvent(input: {
@@ -1447,19 +1474,32 @@ class DataStore {
   }
 
   getCrewPerformance() {
+    const eventsByUser = new Map<string, EventRecord[]>();
+    for (const ev of this.db.events) {
+      const list = eventsByUser.get(ev.created_by) || [];
+      list.push(ev);
+      eventsByUser.set(ev.created_by, list);
+    }
+    const collabCountByUser = new Map<string, number>();
+    for (const c of this.db.collaborations) {
+      collabCountByUser.set(c.lead_user_id, (collabCountByUser.get(c.lead_user_id) || 0) + 1);
+      if (c.partner_user_id && c.partner_user_id !== c.lead_user_id) {
+        collabCountByUser.set(c.partner_user_id, (collabCountByUser.get(c.partner_user_id) || 0) + 1);
+      }
+    }
+
     const crewMembers = this.db.profiles.filter((p) => p.role === 'crew_member');
     return crewMembers.map((cm) => {
-      const userEvents = this.db.events.filter((e) => e.created_by === cm.id);
+      const userEvents = eventsByUser.get(cm.id) || [];
       const verified = userEvents.filter((e) => e.status === 'verified').length;
       const participants = userEvents.reduce((acc, e) => acc + (e.actual_participants || 0), 0);
       const completedSubs = userEvents.reduce((acc, e) => acc + (e.completed_submissions || 0), 0);
       const completionRate = participants > 0 ? Number(((completedSubs / participants) * 100).toFixed(1)) : 0;
-      const collabs = this.db.collaborations.filter((c) => c.lead_user_id === cm.id || c.partner_user_id === cm.id).length;
+      const collabs = collabCountByUser.get(cm.id) || 0;
       const docScores = userEvents.map((e) => e.documentation_score || 0);
       const avgDoc = docScores.length > 0 ? Number((docScores.reduce((a, b) => a + b, 0) / docScores.length).toFixed(0)) : 75;
 
       // Configurable Impact Score Formula
-      // verified events (25) + participant tier (20) + completion rate (20) + collaborations (15) + doc quality (20)
       const impactScore = Math.min(
         100,
         Math.round(
@@ -1489,8 +1529,16 @@ class DataStore {
   }
 
   getCollegePerformance() {
+    const eventsByCollege = new Map<string, EventRecord[]>();
+    for (const ev of this.db.events) {
+      if (!ev.college_id) continue;
+      const list = eventsByCollege.get(ev.college_id) || [];
+      list.push(ev);
+      eventsByCollege.set(ev.college_id, list);
+    }
+
     return this.db.colleges.map((col) => {
-      const collegeEvents = this.db.events.filter((e) => e.college_id === col.id);
+      const collegeEvents = eventsByCollege.get(col.id) || [];
       const participants = collegeEvents.reduce((acc, e) => acc + (e.actual_participants || 0), 0);
       const completedSubs = collegeEvents.reduce((acc, e) => acc + (e.completed_submissions || 0), 0);
       const completionRate = participants > 0 ? Number(((completedSubs / participants) * 100).toFixed(1)) : 0;

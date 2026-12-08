@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth, requireRole } from '@/lib/auth/session';
-import { handleApiError } from '@/lib/auth/api-helper';
+import { handleApiError, paginate, parsePagination } from '@/lib/auth/api-helper';
 import { campusRepo } from '@/lib/db/campus-repo';
 import { isClubAdmin, isCollegeAdmin } from '@/lib/permissions/rbac';
 import { Profile } from '@/types/database';
@@ -24,8 +24,7 @@ export async function GET(req: NextRequest) {
     const category = searchParams.get('category') || undefined;
     const status = searchParams.get('status') || undefined;
     const clubId = searchParams.get('clubId') || undefined;
-    const page = Math.max(1, Number(searchParams.get('page') || 1));
-    const limit = Math.min(100, Math.max(1, Number(searchParams.get('limit') || 50)));
+    const { page, limit } = parsePagination(searchParams, 50, 100);
 
     if (clubId) {
       const club = campusRepo.getClubBySlugOrId(clubId);
@@ -42,12 +41,11 @@ export async function GET(req: NextRequest) {
     }
 
     const clubs = campusRepo.getClubs({ institutionId, category, status });
-    const total = clubs.length;
-    const data = clubs.slice((page - 1) * limit, page * limit);
+    const paged = paginate(clubs, page, limit);
     return NextResponse.json({
       success: true,
-      data,
-      pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+      data: paged.data,
+      pagination: paged.pagination,
     });
   } catch (err) {
     return handleApiError(err);

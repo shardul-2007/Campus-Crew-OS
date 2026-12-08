@@ -508,8 +508,8 @@ export interface AuditLog {
   action: string;
   entity_type: string;
   entity_id: string;
-  old_values?: any;
-  new_values?: any;
+  old_values?: Record<string, unknown> | null;
+  new_values?: Record<string, unknown> | null;
   ip_hash?: string;
   created_at: string;
 }

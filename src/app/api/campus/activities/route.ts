@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAuth, requireRole, getCurrentUser } from '@/lib/auth/session';
-import { handleApiError } from '@/lib/auth/api-helper';
+import { handleApiError, paginate, parsePagination } from '@/lib/auth/api-helper';
 import { campusRepo } from '@/lib/db/campus-repo';
 import { ACTIVITY_CATEGORIES } from '@/types/campus';
 import { validateSafeUrl, validateUploadMetadata } from '@/lib/security/upload';
@@ -40,8 +40,7 @@ export async function GET(req: NextRequest) {
     const category = searchParams.get('category') || undefined;
     const verificationStatus = searchParams.get('status') || undefined;
     const q = searchParams.get('q') || undefined;
-    const page = Math.max(1, Number(searchParams.get('page') || 1));
-    const limit = Math.min(100, Math.max(1, Number(searchParams.get('limit') || 50)));
+    const { page, limit } = parsePagination(searchParams, 50, 100);
 
     let all: ReturnType<typeof campusRepo.getActivities> = [];
     if (scope === 'review') {
@@ -54,12 +53,11 @@ export async function GET(req: NextRequest) {
       all = campusRepo.getActivities({ userId: authUser.id, category, verificationStatus, q });
     }
 
-    const total = all.length;
-    const data = all.slice((page - 1) * limit, page * limit);
+    const paged = paginate(all, page, limit);
     return NextResponse.json({
       success: true,
-      data,
-      pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+      data: paged.data,
+      pagination: paged.pagination,
     });
   } catch (err) {
     return handleApiError(err);
