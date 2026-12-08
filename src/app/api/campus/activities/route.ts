@@ -5,7 +5,7 @@ import { handleApiError } from '@/lib/auth/api-helper';
 import { campusRepo } from '@/lib/db/campus-repo';
 import { ACTIVITY_CATEGORIES } from '@/types/campus';
 import { validateSafeUrl, validateUploadMetadata } from '@/lib/security/upload';
-import { canVerifyActivity } from '@/lib/permissions/rbac';
+import { canVerifyActivity, isCollegeAdmin } from '@/lib/permissions/rbac';
 
 const createActivitySchema = z.object({
   title: z.string().min(3).max(160),
@@ -23,6 +23,13 @@ const createActivitySchema = z.object({
   evidence_url: z.string().optional(),
   evidence_type: z.string().optional(),
   evidence_size: z.number().optional(),
+  allow_duplicate: z.boolean().optional(),
+});
+
+const verifyActivitySchema = z.object({
+  activityId: z.string().min(2),
+  decision: z.enum(['approved', 'rejected', 'changes_requested']),
+  notes: z.string().max(1000).optional(),
 });
 
 export async function GET(req: NextRequest) {
@@ -33,21 +40,27 @@ export async function GET(req: NextRequest) {
     const category = searchParams.get('category') || undefined;
     const verificationStatus = searchParams.get('status') || undefined;
     const q = searchParams.get('q') || undefined;
+    const page = Math.max(1, Number(searchParams.get('page') || 1));
+    const limit = Math.min(100, Math.max(1, Number(searchParams.get('limit') || 50)));
 
+    let all: ReturnType<typeof campusRepo.getActivities> = [];
     if (scope === 'review') {
       await requireRole(['faculty', 'college_admin', 'super_admin']);
-      const list = campusRepo.getActivities({ category, verificationStatus: verificationStatus || 'pending', q });
-      return NextResponse.json({ success: true, data: list });
+      all = campusRepo.getActivities({ category, verificationStatus: verificationStatus || 'pending', q });
+    } else if (scope === 'public') {
+      all = campusRepo.getActivities({ category, visibility: 'public', verificationStatus: 'approved', q });
+    } else {
+      const authUser = user || (await requireAuth());
+      all = campusRepo.getActivities({ userId: authUser.id, category, verificationStatus, q });
     }
 
-    if (scope === 'public') {
-      const list = campusRepo.getActivities({ category, visibility: 'public', verificationStatus: 'approved', q });
-      return NextResponse.json({ success: true, data: list });
-    }
-
-    const authUser = user || (await requireAuth());
-    const list = campusRepo.getActivities({ userId: authUser.id, category, verificationStatus, q });
-    return NextResponse.json({ success: true, data: list });
+    const total = all.length;
+    const data = all.slice((page - 1) * limit, page * limit);
+    return NextResponse.json({
+      success: true,
+      data,
+      pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+    });
   } catch (err) {
     return handleApiError(err);
   }
@@ -84,20 +97,24 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const created = campusRepo.createActivity(user.id, {
-      title: d.title,
-      description: d.description,
-      category: d.category,
-      organizer: d.organizer,
-      start_date: d.start_date,
-      end_date: d.end_date,
-      participation_type: d.participation_type,
-      position: d.position,
-      skills_gained: d.skills_gained,
-      relevant_links: safeLinks,
-      evidence,
-      visibility: d.visibility,
-    });
+    const created = campusRepo.createActivity(
+      user.id,
+      {
+        title: d.title,
+        description: d.description,
+        category: d.category,
+        organizer: d.organizer,
+        start_date: d.start_date,
+        end_date: d.end_date,
+        participation_type: d.participation_type,
+        position: d.position,
+        skills_gained: d.skills_gained,
+        relevant_links: safeLinks,
+        evidence,
+        visibility: d.visibility,
+      },
+      { allowDuplicate: d.allow_duplicate }
+    );
     return NextResponse.json({ success: true, data: created }, { status: 201 });
   } catch (err) {
     return handleApiError(err);
@@ -111,14 +128,18 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'Forbidden: Only faculty or admins can verify activities.' }, { status: 403 });
     }
     const body = await req.json();
-    const { activityId, decision, notes } = body || {};
-    if (!activityId || !['approved', 'rejected', 'changes_requested'].includes(decision)) {
+    const parsed = verifyActivitySchema.safeParse(body);
+    if (!parsed.success) {
       return NextResponse.json({ success: false, error: 'activityId and valid decision are required.' }, { status: 400 });
     }
-    const updated = campusRepo.verifyActivity(activityId, user.id, decision, notes);
-    if (!updated) {
+    const target = campusRepo.getActivities().find((a) => a.id === parsed.data.activityId);
+    if (!target) {
       return NextResponse.json({ success: false, error: 'Activity not found.' }, { status: 404 });
     }
+    if (target.user_id === user.id && !isCollegeAdmin(user)) {
+      return NextResponse.json({ success: false, error: 'Forbidden: You cannot verify your own activity submission.' }, { status: 403 });
+    }
+    const updated = campusRepo.verifyActivity(parsed.data.activityId, user.id, parsed.data.decision, parsed.data.notes);
     return NextResponse.json({ success: true, data: updated });
   } catch (err) {
     return handleApiError(err);
@@ -130,9 +151,13 @@ export async function DELETE(req: NextRequest) {
     const user = await requireAuth();
     const { searchParams } = new URL(req.url);
     const id = searchParams.get('id');
-    if (!id) return NextResponse.json({ success: false, error: 'Activity id required' }, { status: 400 });
-    const ok = campusRepo.deleteActivity(id, user.id);
-    if (!ok) return NextResponse.json({ success: false, error: 'Activity not found or unauthorized' }, { status: 404 });
+    if (!id) {
+      return NextResponse.json({ success: false, error: 'Activity id query parameter is required.' }, { status: 400 });
+    }
+    const deleted = campusRepo.deleteActivity(id, user.id);
+    if (!deleted) {
+      return NextResponse.json({ success: false, error: 'Activity not found or unauthorized.' }, { status: 404 });
+    }
     return NextResponse.json({ success: true });
   } catch (err) {
     return handleApiError(err);

@@ -24,6 +24,19 @@ import {
   NotificationPreference,
 } from '@/types/campus';
 import { Certificate } from '@/types/database';
+import { detectDuplicateActivity } from '@/lib/intelligence/engine';
+
+export class DuplicateActivityError extends Error {
+  status = 409;
+  matchedActivityId?: string;
+  similarity: number;
+  constructor(message: string, similarity: number, matchedActivityId?: string) {
+    super(message);
+    this.name = 'DuplicateActivityError';
+    this.similarity = similarity;
+    this.matchedActivityId = matchedActivityId;
+  }
+}
 
 export const campusRepo = {
   // --- INSTITUTIONS & DEPARTMENTS ---
@@ -144,9 +157,22 @@ export const campusRepo = {
 
   createActivity(
     userId: string,
-    input: Omit<StudentActivity, 'id' | 'user_id' | 'user_name' | 'institution_id' | 'verification_status' | 'created_at' | 'updated_at'>
+    input: Omit<StudentActivity, 'id' | 'user_id' | 'user_name' | 'institution_id' | 'verification_status' | 'created_at' | 'updated_at'>,
+    options?: { allowDuplicate?: boolean; autoApprove?: boolean; verifierName?: string }
   ): StudentActivity {
     const raw = db.getRawDb();
+    const userActivities = raw.activities.filter((a) => a.user_id === userId);
+    if (!options?.allowDuplicate) {
+      const dupCheck = detectDuplicateActivity(userActivities, input);
+      if (dupCheck.isDuplicate) {
+        throw new DuplicateActivityError(
+          dupCheck.reason || 'Potential duplicate activity detected.',
+          dupCheck.similarity,
+          dupCheck.matchedActivity?.id
+        );
+      }
+    }
+
     const user = db.getProfileById(userId);
     const now = new Date().toISOString();
     const activity: StudentActivity = {
@@ -155,7 +181,9 @@ export const campusRepo = {
       user_name: user?.full_name || 'Student',
       institution_id: user?.institution_id || user?.college_id,
       ...input,
-      verification_status: 'pending',
+      verification_status: options?.autoApprove ? 'approved' : 'pending',
+      verified_by_name: options?.verifierName,
+      verified_at: options?.autoApprove ? now : undefined,
       created_at: now,
       updated_at: now,
     };
@@ -264,7 +292,33 @@ export const campusRepo = {
       reg.status = 'attended';
       reg.checked_in_at = new Date().toISOString();
       const ev = db.getEventById(eventId);
-      if (ev) ev.actual_participants = (ev.actual_participants || 0) + 1;
+      if (ev) {
+        ev.actual_participants = (ev.actual_participants || 0) + 1;
+        // Sync verified attendance directly into the student's activity portfolio
+        if (reg.user_id) {
+          const actor = db.getProfileById(actorId);
+          try {
+            this.createActivity(
+              reg.user_id,
+              {
+                title: ev.title,
+                description: ev.description || `Checked in via QR pass (${qrToken}) for ${ev.title}.`,
+                category: ev.event_type_name?.toLowerCase().includes('hackathon') ? 'Hackathons' : 'Workshops',
+                organizer: ev.college_name || 'Campus Crew Chapter',
+                start_date: ev.start_date.slice(0, 10),
+                participation_type: 'participant',
+                skills_gained: [ev.platform || 'Campus Event'],
+                relevant_links: ev.event_url ? [ev.event_url] : [],
+                evidence: [],
+                visibility: 'public',
+              },
+              { autoApprove: true, verifierName: actor?.full_name || 'Event Check-In' }
+            );
+          } catch (e) {
+            if (!(e instanceof DuplicateActivityError)) throw e;
+          }
+        }
+      }
       db.logAudit(actorId, 'QR Attendance Check-In', 'event_registration', reg.id, null, { qrToken });
       db.commitDb();
     }
@@ -630,6 +684,22 @@ export const campusRepo = {
     siblings.forEach((s, i) => {
       s.rank = i + 1;
     });
+
+    // Notify participating team members of evaluated score & standing
+    const team = raw.hackathonTeams.find((t) => t.id === sub.team_id);
+    if (team) {
+      team.members.forEach((m) => {
+        db.createNotification({
+          user_id: m.user_id,
+          type: 'hackathon_evaluation',
+          title: `Hackathon Evaluated: ${sub.project_title}`,
+          message: `Score: ${sub.average_score}/40 (Current Rank #${sub.rank || 1}). Feedback: ${scores.feedback}`,
+          entity_type: 'hackathon',
+          entity_id: sub.hackathon_id,
+        });
+      });
+    }
+
     db.logAudit(judgeId, 'Evaluated Hackathon Submission', 'hackathon_submission', sub.id, null, { average_score: sub.average_score });
     db.commitDb();
     return sub;

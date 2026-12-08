@@ -9,6 +9,7 @@ import { PortfolioClientActions } from '@/components/campus/PortfolioClientActio
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ExternalLink, Lock } from 'lucide-react';
+import { synthesizeAchievementSummary } from '@/lib/intelligence/engine';
 
 export default async function PublicPortfolioPage({ params }: { params: { handle: string } }) {
   const currentUser = await getCurrentUser();
@@ -41,13 +42,25 @@ export default async function PublicPortfolioPage({ params }: { params: { handle
     .getEventCertificates()
     .filter((c) => c.status !== 'revoked' && (c.user_id === profile.id || c.recipient_email === profile.email));
 
+  const achievementSummary = synthesizeAchievementSummary({
+    profile,
+    studentProfile,
+    activities: allActivities,
+    certificates,
+    projects,
+    memberships,
+    clubs,
+  });
+
   const exportPayload = {
     name: profile.full_name,
     handle: profile.handle || profile.crew_code,
     institution: profile.institution_name || profile.college_name,
     course: profile.course,
     graduation_year: profile.graduation_year,
-    skills: studentProfile?.skills || [],
+    readiness_score: achievementSummary.readinessScore,
+    highlights: achievementSummary.highlights,
+    skills: achievementSummary.topSkills,
     verified_achievements: verifiedBadges.map((a) => ({ title: a.title, category: a.category, organizer: a.organizer, verified_by: a.verified_by_name })),
     projects: projects.map((p) => ({ title: p.title, summary: p.summary, tech_stack: p.tech_stack, github: p.github_url })),
   };
@@ -66,6 +79,7 @@ export default async function PublicPortfolioPage({ params }: { params: { handle
                 {verifiedBadges.length > 0 && (
                   <Badge variant="success" size="sm">{verifiedBadges.length} verified achievements</Badge>
                 )}
+                <Badge variant="info" size="sm">Readiness {achievementSummary.readinessScore}/100</Badge>
               </div>
               <h1 className="text-2xl font-semibold text-[var(--text-main)]">{profile.full_name}</h1>
               <p className="text-sm text-[var(--accent)] mt-0.5">
@@ -95,6 +109,17 @@ export default async function PublicPortfolioPage({ params }: { params: { handle
               <Badge key={skill} variant="default" size="sm">{skill}</Badge>
             ))}
           </div>
+
+          {achievementSummary.highlights.length > 0 && (
+            <div className="p-3.5 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)] space-y-1 text-xs">
+              <p className="font-medium text-[var(--text-main)]">Verified Achievement Summary</p>
+              <ul className="list-disc pl-4 space-y-0.5 text-[var(--text-secondary)]">
+                {achievementSummary.highlights.map((h) => (
+                  <li key={h}>{h}</li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <PortfolioClientActions
             isOwner={isOwner}

@@ -90,6 +90,7 @@ import {
   buildInitialNotificationPreferences,
 } from './campus-seed';
 import { hashPassword } from '@/lib/auth/crypto';
+import { detectLowParticipationEvents } from '@/lib/intelligence/engine';
 
 interface AppDatabase {
   profiles: Profile[];
@@ -1192,12 +1193,12 @@ class DataStore {
     return newNotif;
   }
 
-  markNotificationRead(notifId: string): void {
-    const n = this.db.notifications.find((item) => item.id === notifId);
-    if (n) {
-      n.is_read = true;
-      this.persist();
-    }
+  markNotificationRead(notifId: string, userId?: string): boolean {
+    const n = this.db.notifications.find((item) => item.id === notifId && (!userId || item.user_id === userId));
+    if (!n) return false;
+    n.is_read = true;
+    this.persist();
+    return true;
   }
 
   markAllNotificationsRead(userId: string): void {
@@ -1333,8 +1334,8 @@ class DataStore {
 
   // --- ANALYTICS AGGREGATIONS ---
   getAnalyticsOverview() {
-    const totalCrew = this.db.profiles.filter((p) => p.role === 'crew_member').length;
-    const activeCrew = this.db.profiles.filter((p) => p.role === 'crew_member' && p.is_active).length;
+    const totalCrew = this.db.profiles.filter((p) => p.role === 'crew_member' || p.role === 'student').length;
+    const activeCrew = this.db.profiles.filter((p) => (p.role === 'crew_member' || p.role === 'student') && p.is_active).length;
     const totalEvents = this.db.events.length;
     const verifiedEvents = this.db.events.filter((e) => e.status === 'verified').length;
     const pendingReviews = this.db.events.filter((e) => ['submitted', 'under_review'].includes(e.status)).length;
@@ -1345,14 +1346,29 @@ class DataStore {
     const collegesSet = new Set(this.db.events.map((e) => e.college_id).filter(Boolean));
     const citiesSet = new Set(this.db.colleges.map((c) => c.city));
 
+    const totalSubmissions = this.db.events.reduce((acc, e) => acc + (e.completed_submissions || 0), 0);
     const avgCompletion = totalParticipants > 0
-      ? Number((this.db.events.reduce((acc, e) => acc + (e.completed_submissions || 0), 0) / totalParticipants * 100).toFixed(1))
-      : 72.4;
+      ? Number(((totalSubmissions / totalParticipants) * 100).toFixed(1))
+      : 0;
+
+    // Real distinct vs repeat participant calculation from participant records & registrations
+    const emailCounts = new Map<string, number>();
+    this.db.participants.forEach((p) => {
+      const em = (p.hacker_rank_email || p.name).toLowerCase();
+      emailCounts.set(em, (emailCounts.get(em) || 0) + 1);
+    });
+    this.db.eventRegistrations.forEach((r) => {
+      const em = r.participant_email.toLowerCase();
+      emailCounts.set(em, (emailCounts.get(em) || 0) + 1);
+    });
+    const uniqueTracked = emailCounts.size;
+    const repeatTracked = Array.from(emailCounts.values()).filter((c) => c > 1).length;
 
     const pendingProofCount = this.db.proofs.filter((p) => p.verification_status === 'pending').length;
     const pendingReportCount = this.db.reports.filter((r) => r.review_status === 'pending').length;
     const pendingWinnerCount = this.db.winners.filter((w) => w.reward_status === 'pending' || w.reward_status === 'verification_required').length;
     const highRiskEventsCount = this.db.events.filter((e) => e.risk_level === 'HIGH').length;
+    const lowParticipationInsights = detectLowParticipationEvents(this.db.events);
 
     return {
       totalCrew,
@@ -1364,25 +1380,52 @@ class DataStore {
       totalColleges: collegesSet.size,
       citiesReached: citiesSet.size,
       totalRegistrations,
-      uniqueStudents: Math.floor(totalParticipants * 0.82),
-      repeatParticipants: Math.floor(totalParticipants * 0.18),
+      uniqueStudents: uniqueTracked > 0 ? uniqueTracked : Math.floor(totalParticipants * 0.8),
+      repeatParticipants: uniqueTracked > 0 ? repeatTracked : Math.floor(totalParticipants * 0.2),
       avgCompletionRate: avgCompletion,
       clubCollaborations: this.db.collaborations.length,
-      socialReach: 48200,
+      socialReach: this.db.activities.length + this.db.certificates.length + this.db.clubMemberships.length,
+      verifiedActivitiesCount: this.db.activities.filter((a) => a.verification_status === 'approved').length,
+      activeClubsCount: this.db.clubs.filter((c) => c.status === 'approved').length,
+      certificatesIssuedCount: this.db.certificates.filter((c) => c.status !== 'revoked').length,
+      lowParticipationCount: lowParticipationInsights.length,
       pendingProofCount,
       pendingReportCount,
       pendingWinnerCount,
-      highRiskEventsCount
+      highRiskEventsCount,
     };
   }
 
   getMonthlyPerformance() {
-    return [
-      { month: 'Jul 2026', target: 20, completed: 22, verified: 19 },
-      { month: 'Aug 2026', target: 20, completed: 25, verified: 23 },
-      { month: 'Sep 2026', target: 25, completed: 28, verified: 26 },
-      { month: 'Oct 2026', target: 30, completed: 34, verified: 28 }
-    ];
+    const monthBuckets = new Map<string, { sortKey: string; completed: number; verified: number; total: number }>();
+
+    for (const ev of this.db.events) {
+      const dt = new Date(ev.start_date);
+      if (Number.isNaN(dt.getTime())) continue;
+      const sortKey = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+      const label = dt.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+      const bucket = monthBuckets.get(label) || { sortKey, completed: 0, verified: 0, total: 0 };
+      bucket.total += 1;
+      if (['completed', 'proof_pending', 'verification_pending', 'verified'].includes(ev.status)) {
+        bucket.completed += 1;
+      }
+      if (ev.status === 'verified') {
+        bucket.verified += 1;
+      }
+      monthBuckets.set(label, bucket);
+    }
+
+    const sorted = Array.from(monthBuckets.entries())
+      .sort((a, b) => a[1].sortKey.localeCompare(b[1].sortKey))
+      .slice(-6)
+      .map(([month, data]) => ({
+        month,
+        target: Math.max(data.total, 10),
+        completed: data.completed,
+        verified: data.verified,
+      }));
+
+    return sorted;
   }
 
   getEventMix() {

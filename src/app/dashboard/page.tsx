@@ -4,6 +4,7 @@ import { requirePageAuth } from '@/lib/auth/session';
 import { db } from '@/lib/db/store';
 import { campusRepo } from '@/lib/db/campus-repo';
 import { normalizeRole } from '@/lib/permissions/rbac';
+import { prioritizeStudentTasks, rankOpportunitiesForStudent } from '@/lib/intelligence/engine';
 import { AppShell } from '@/components/layout/AppShell';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -30,6 +31,23 @@ export default async function UniversalOverviewDashboard({
   const certificates = db.getEventCertificates().filter((c) => c.user_id === user.id || c.recipient_email === user.email);
   const announcements = db.getAnnouncements().slice(0, 3);
   const notifications = db.getNotifications(user.id).slice(0, 4);
+  const subjects = campusRepo.getSubjects(user.id);
+  const studentProfile = campusRepo.getStudentProfile(user.id);
+  const myProjects = campusRepo.getProjects({ ownerId: user.id });
+  const opportunities = campusRepo.getOpportunities();
+
+  const prioritizedTasks = prioritizeStudentTasks({
+    subjects,
+    assignments,
+    opportunities,
+    applications: myApplications,
+    projects: myProjects,
+  });
+
+  const oppRecommendations = rankOpportunitiesForStudent(opportunities, studentProfile, activities, myApplications);
+  const topOpportunities = [...opportunities]
+    .sort((a, b) => (oppRecommendations[b.id]?.matchScore || 0) - (oppRecommendations[a.id]?.matchScore || 0))
+    .slice(0, 3);
 
   const stats = [
     { label: 'Activities Logged', value: activities.length, sub: `${verifiedActivities} verified`, href: '/activities' },
@@ -80,6 +98,67 @@ export default async function UniversalOverviewDashboard({
             </Link>
           ))}
         </div>
+
+        {/* Prioritized Focus & Recommended Opportunities */}
+        {(prioritizedTasks.length > 0 || topOpportunities.length > 0) && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Priority Focus ({prioritizedTasks.length})</CardTitle>
+                <Link href="/academics" className="text-xs text-[var(--accent)] hover:underline inline-flex items-center gap-1">
+                  Academics <ArrowRight className="w-3 h-3" />
+                </Link>
+              </CardHeader>
+              <CardContent className="p-0 divide-y divide-[var(--border)]">
+                {prioritizedTasks.length === 0 ? (
+                  <p className="p-5 text-xs text-[var(--text-secondary)]">No urgent deadlines or attendance warnings.</p>
+                ) : (
+                  prioritizedTasks.slice(0, 4).map((t) => (
+                    <Link key={t.id} href={t.href} className="flex items-center justify-between px-5 py-3 hover:bg-[var(--bg-page)] transition-colors">
+                      <div className="min-w-0 pr-3">
+                        <p className="text-sm font-medium text-[var(--text-main)] truncate">{t.title}</p>
+                        <p className="text-xs text-[var(--text-secondary)] truncate">{t.subtitle}</p>
+                      </div>
+                      <Badge
+                        variant={t.priority === 'critical' ? 'danger' : t.priority === 'high' ? 'warning' : 'default'}
+                        size="sm"
+                      >
+                        {t.priority}
+                      </Badge>
+                    </Link>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Recommended for You</CardTitle>
+                <Link href="/opportunities" className="text-xs text-[var(--accent)] hover:underline inline-flex items-center gap-1">
+                  Explore <ArrowRight className="w-3 h-3" />
+                </Link>
+              </CardHeader>
+              <CardContent className="p-0 divide-y divide-[var(--border)]">
+                {topOpportunities.map((opp) => {
+                  const rec = oppRecommendations[opp.id];
+                  return (
+                    <Link key={opp.id} href="/opportunities" className="flex items-center justify-between px-5 py-3 hover:bg-[var(--bg-page)] transition-colors">
+                      <div className="min-w-0 pr-3">
+                        <p className="text-sm font-medium text-[var(--text-main)] truncate">{opp.title}</p>
+                        <p className="text-xs text-[var(--text-secondary)] truncate">
+                          {opp.organization} · {rec?.reasons[0] || opp.category}
+                        </p>
+                      </div>
+                      <Badge variant={rec && rec.matchScore >= 70 ? 'success' : 'info'} size="sm">
+                        {rec?.matchScore || 0}% match
+                      </Badge>
+                    </Link>
+                  );
+                })}
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
         {/* Practical Two-Column Workspace */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

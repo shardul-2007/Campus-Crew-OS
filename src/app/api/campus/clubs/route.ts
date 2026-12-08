@@ -3,6 +3,19 @@ import { requireAuth, requireRole } from '@/lib/auth/session';
 import { handleApiError } from '@/lib/auth/api-helper';
 import { campusRepo } from '@/lib/db/campus-repo';
 import { isClubAdmin, isCollegeAdmin } from '@/lib/permissions/rbac';
+import { Profile } from '@/types/database';
+
+function canManageSpecificClub(user: Profile, clubId: string): boolean {
+  if (isCollegeAdmin(user)) return true;
+  if (!isClubAdmin(user)) return false;
+  const club = campusRepo.getClubBySlugOrId(clubId);
+  if (!club) return false;
+  if (club.lead_user_id === user.id) return true;
+  const memberships = campusRepo.getClubMemberships(club.id, user.id);
+  return memberships.some(
+    (m) => m.status === 'approved' && ['president', 'vice_president', 'secretary', 'coordinator'].includes(m.role)
+  );
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -11,6 +24,8 @@ export async function GET(req: NextRequest) {
     const category = searchParams.get('category') || undefined;
     const status = searchParams.get('status') || undefined;
     const clubId = searchParams.get('clubId') || undefined;
+    const page = Math.max(1, Number(searchParams.get('page') || 1));
+    const limit = Math.min(100, Math.max(1, Number(searchParams.get('limit') || 50)));
 
     if (clubId) {
       const club = campusRepo.getClubBySlugOrId(clubId);
@@ -27,7 +42,13 @@ export async function GET(req: NextRequest) {
     }
 
     const clubs = campusRepo.getClubs({ institutionId, category, status });
-    return NextResponse.json({ success: true, data: clubs });
+    const total = clubs.length;
+    const data = clubs.slice((page - 1) * limit, page * limit);
+    return NextResponse.json({
+      success: true,
+      data,
+      pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+    });
   } catch (err) {
     return handleApiError(err);
   }
@@ -64,15 +85,21 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'announce') {
-      if (!isClubAdmin(user)) {
-        return NextResponse.json({ success: false, error: 'Forbidden: Club admin required' }, { status: 403 });
+      if (!body.clubId || !body.title || !body.content) {
+        return NextResponse.json({ success: false, error: 'clubId, title, and content are required' }, { status: 400 });
       }
-      const ann = campusRepo.createClubAnnouncement(body.clubId, user.id, body.title, body.content);
+      if (!canManageSpecificClub(user, body.clubId)) {
+        return NextResponse.json({ success: false, error: 'Forbidden: Only leads/admins of this club can post announcements' }, { status: 403 });
+      }
+      const ann = campusRepo.createClubAnnouncement(body.clubId, user.id, String(body.title).trim(), String(body.content).trim());
       return NextResponse.json({ success: true, data: ann }, { status: 201 });
     }
 
     if (action === 'discuss') {
-      const disc = campusRepo.createClubDiscussion(body.clubId, user.id, body.title, body.body);
+      if (!body.clubId || !body.title || !body.body) {
+        return NextResponse.json({ success: false, error: 'clubId, title, and body are required' }, { status: 400 });
+      }
+      const disc = campusRepo.createClubDiscussion(body.clubId, user.id, String(body.title).trim(), String(body.body).trim());
       return NextResponse.json({ success: true, data: disc }, { status: 201 });
     }
 
@@ -97,8 +124,14 @@ export async function PATCH(req: NextRequest) {
       if (!['approved', 'rejected'].includes(body.status)) {
         return NextResponse.json({ success: false, error: 'Invalid status' }, { status: 400 });
       }
+      const membership = campusRepo.getClubMemberships().find((m) => m.id === body.membershipId);
+      if (!membership) {
+        return NextResponse.json({ success: false, error: 'Membership not found' }, { status: 404 });
+      }
+      if (!canManageSpecificClub(actor, membership.club_id) && actor.role !== 'faculty') {
+        return NextResponse.json({ success: false, error: 'Forbidden: Not an authorized officer of this club' }, { status: 403 });
+      }
       const updated = campusRepo.updateClubMembershipStatus(body.membershipId, body.status, actor.id);
-      if (!updated) return NextResponse.json({ success: false, error: 'Membership not found' }, { status: 404 });
       return NextResponse.json({ success: true, data: updated });
     }
 

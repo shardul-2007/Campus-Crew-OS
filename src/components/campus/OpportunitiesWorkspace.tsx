@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Opportunity, OpportunityApplication } from '@/types/campus';
+import type { OpportunityRecommendation } from '@/lib/intelligence/engine';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/ui/page-header';
@@ -11,6 +12,7 @@ import { Bookmark, ExternalLink, Plus, Search, Clock, MapPin } from 'lucide-reac
 interface Props {
   initialOpportunities: Opportunity[];
   initialApplications: OpportunityApplication[];
+  recommendations?: Record<string, OpportunityRecommendation>;
   canPublish: boolean;
 }
 
@@ -21,11 +23,19 @@ const CATEGORIES = [
   'Certification', 'Entrepreneurship Program',
 ];
 
-export function OpportunitiesWorkspace({ initialOpportunities, initialApplications, canPublish }: Props) {
+export function OpportunitiesWorkspace({
+  initialOpportunities,
+  initialApplications,
+  recommendations = {},
+  canPublish,
+}: Props) {
   const [opportunities, setOpportunities] = useState<Opportunity[]>(initialOpportunities);
   const [applications, setApplications] = useState<OpportunityApplication[]>(initialApplications);
   const [category, setCategory] = useState('all');
   const [workMode, setWorkMode] = useState('all');
+  const [sortBy, setSortBy] = useState<'recommended' | 'latest'>(
+    Object.keys(recommendations).length > 0 ? 'recommended' : 'latest'
+  );
   const [q, setQ] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -47,19 +57,26 @@ export function OpportunitiesWorkspace({ initialOpportunities, initialApplicatio
     setTimeout(() => setToast(null), 3000);
   };
 
-  const filtered = opportunities.filter((o) => {
-    if (category !== 'all' && o.category !== category) return false;
-    if (workMode !== 'all' && o.work_mode !== workMode) return false;
-    if (q) {
-      const s = q.toLowerCase();
-      return (
-        o.title.toLowerCase().includes(s) ||
-        o.organization.toLowerCase().includes(s) ||
-        o.required_skills.some((sk) => sk.toLowerCase().includes(s))
-      );
-    }
-    return true;
-  });
+  const filtered = opportunities
+    .filter((o) => {
+      if (category !== 'all' && o.category !== category) return false;
+      if (workMode !== 'all' && o.work_mode !== workMode) return false;
+      if (q) {
+        const s = q.toLowerCase();
+        return (
+          o.title.toLowerCase().includes(s) ||
+          o.organization.toLowerCase().includes(s) ||
+          o.required_skills.some((sk) => sk.toLowerCase().includes(s))
+        );
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if (sortBy === 'recommended') {
+        return (recommendations[b.id]?.matchScore || 0) - (recommendations[a.id]?.matchScore || 0);
+      }
+      return new Date(b.posted_at).getTime() - new Date(a.posted_at).getTime();
+    });
 
   const handleTrack = async (opportunityId: string, status: OpportunityApplication['status']) => {
     const r = await fetch('/api/campus/opportunities', {
@@ -179,18 +196,37 @@ export function OpportunitiesWorkspace({ initialOpportunities, initialApplicatio
           <option value="hybrid">Hybrid</option>
           <option value="onsite">On-site</option>
         </select>
+        <select value={sortBy} onChange={(e) => setSortBy(e.target.value as 'recommended' | 'latest')} className="ui-input md:w-40 text-xs">
+          <option value="recommended">Best Match</option>
+          <option value="latest">Latest Posted</option>
+        </select>
       </Card>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {filtered.map((opp) => {
           const app = applications.find((a) => a.opportunity_id === opp.id);
+          const rec = recommendations[opp.id];
           return (
             <Card key={opp.id} className="p-5 flex flex-col justify-between gap-4">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <Badge variant="outline" size="sm">{opp.category}</Badge>
                     <Badge variant="default" size="sm">{opp.work_mode}</Badge>
+                    {rec && (
+                      <Badge
+                        variant={
+                          rec.eligibilityStatus === 'ineligible'
+                            ? 'danger'
+                            : rec.matchScore >= 70
+                            ? 'success'
+                            : 'info'
+                        }
+                        size="sm"
+                      >
+                        {rec.matchScore}% match
+                      </Badge>
+                    )}
                     {opp.is_sample_data && <Badge variant="warning" size="sm">Sample</Badge>}
                   </div>
                   <span className="text-xs text-[var(--text-secondary)] font-mono inline-flex items-center gap-1">
@@ -209,6 +245,11 @@ export function OpportunitiesWorkspace({ initialOpportunities, initialApplicatio
                   {opp.compensation && <span>{opp.compensation}</span>}
                 </div>
                 <p className="text-[11px] text-[var(--text-muted)]">Eligibility: {opp.eligibility}</p>
+                {rec && rec.reasons.length > 0 && (
+                  <p className="text-[11px] text-[var(--text-secondary)] bg-[var(--bg-subtle)] border border-[var(--border)] rounded px-2 py-1">
+                    {rec.reasons[0]}
+                  </p>
+                )}
 
                 <div className="flex flex-wrap gap-1 pt-1">
                   {opp.required_skills.map((s) => (

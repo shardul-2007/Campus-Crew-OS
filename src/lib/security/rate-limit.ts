@@ -4,6 +4,7 @@ interface BucketEntry {
 }
 
 const buckets = new Map<string, BucketEntry>();
+const MAX_BUCKETS = 10_000;
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -11,11 +12,23 @@ export interface RateLimitResult {
   resetAt: number;
 }
 
+function pruneExpiredBuckets(now: number) {
+  if (buckets.size < MAX_BUCKETS) return;
+  buckets.forEach((entry, k) => {
+    if (entry.resetAt <= now) {
+      buckets.delete(k);
+    }
+  });
+}
+
 /**
  * Sliding-window in-memory rate limiter for auth, AI, and upload endpoints.
+ * Bounds map size by pruning expired windows when threshold is reached.
  */
 export function checkRateLimit(key: string, maxRequests: number, windowMs: number): RateLimitResult {
   const now = Date.now();
+  pruneExpiredBuckets(now);
+
   const existing = buckets.get(key);
 
   if (!existing || existing.resetAt <= now) {

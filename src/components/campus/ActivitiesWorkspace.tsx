@@ -68,32 +68,47 @@ export function ActivitiesWorkspace({ initialActivities, reviewQueue, canVerify 
       });
   }, [tab, activities, queue, categoryFilter, statusFilter, search, sortBy]);
 
+  const submitActivity = async (allowDuplicate = false) => {
+    const resp = await fetch('/api/campus/activities', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title,
+        description,
+        category,
+        organizer,
+        start_date: startDate,
+        end_date: endDate || undefined,
+        participation_type: participationType,
+        position: position || undefined,
+        skills_gained: skillsText.split(',').map((s) => s.trim()).filter(Boolean),
+        relevant_links: linksText.split(',').map((s) => s.trim()).filter(Boolean),
+        visibility,
+        evidence_name: evidenceUrl ? 'supporting-evidence.pdf' : undefined,
+        evidence_url: evidenceUrl || undefined,
+        evidence_type: 'application/pdf',
+        evidence_size: 20480,
+        allow_duplicate: allowDuplicate,
+      }),
+    });
+    return resp;
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const resp = await fetch('/api/campus/activities', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title,
-          description,
-          category,
-          organizer,
-          start_date: startDate,
-          end_date: endDate || undefined,
-          participation_type: participationType,
-          position: position || undefined,
-          skills_gained: skillsText.split(',').map((s) => s.trim()).filter(Boolean),
-          relevant_links: linksText.split(',').map((s) => s.trim()).filter(Boolean),
-          visibility,
-          evidence_name: evidenceUrl ? 'supporting-evidence.pdf' : undefined,
-          evidence_url: evidenceUrl || undefined,
-          evidence_type: 'application/pdf',
-          evidence_size: 20480,
-        }),
-      });
-      const json = await resp.json();
+      let resp = await submitActivity(false);
+      let json = await resp.json();
+      if (resp.status === 409) {
+        const proceed = window.confirm(`${json.error}\n\nSubmit anyway as a separate record?`);
+        if (!proceed) {
+          notify(json.error || 'Duplicate activity prevented.');
+          return;
+        }
+        resp = await submitActivity(true);
+        json = await resp.json();
+      }
       if (!json.success) {
         notify(json.error || 'Failed to add activity');
         return;

@@ -1,6 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { db } from '@/lib/db/store';
-import { getCurrentUser } from '@/lib/auth/session';
+import { requireRole } from '@/lib/auth/session';
+import { handleApiError } from '@/lib/auth/api-helper';
+import { validateSafeUrl } from '@/lib/security/upload';
+
+const createEventSchema = z.object({
+  title: z.string().min(3).max(180),
+  event_type_id: z.string().min(1),
+  objective: z.string().max(1000).default('Campus technical activity'),
+  description: z.string().max(4000).default('Organized student chapter event'),
+  mode: z.enum(['online', 'offline', 'hybrid']).default('online'),
+  venue: z.string().max(240).optional(),
+  start_date: z.string().default(() => new Date(Date.now() + 86400000 * 7).toISOString()),
+  end_date: z.string().default(() => new Date(Date.now() + 86400000 * 7 + 7200000).toISOString()),
+  platform: z.enum(['HRW', 'HRC', 'Other']).default('HRW'),
+  expected_participants: z.coerce.number().int().min(1).max(10000).default(50),
+  registration_url: z.string().optional(),
+  event_url: z.string().optional(),
+});
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -10,6 +28,8 @@ export async function GET(req: NextRequest) {
   const search = searchParams.get('q') || undefined;
   const platform = searchParams.get('platform') || undefined;
   const risk = searchParams.get('risk') || undefined;
+  const page = Math.max(1, Number(searchParams.get('page') || 1));
+  const limit = Math.min(200, Math.max(1, Number(searchParams.get('limit') || 100)));
 
   const events = db.getEvents({
     status,
@@ -17,27 +37,48 @@ export async function GET(req: NextRequest) {
     collegeId,
     search,
     platform,
-    risk
+    risk,
   });
 
-  return NextResponse.json({ success: true, count: events.length, data: events });
+  const total = events.length;
+  const paginated = events.slice((page - 1) * limit, page * limit);
+
+  return NextResponse.json({
+    success: true,
+    count: total,
+    data: paginated,
+    pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+  });
 }
 
 export async function POST(req: NextRequest) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-  }
-
   try {
+    const user = await requireRole([
+      'event_organizer',
+      'club_admin',
+      'faculty',
+      'college_admin',
+      'super_admin',
+      'crew_member',
+      'analyst',
+      'admin',
+    ]);
     const body = await req.json();
-    if (!body.title || !body.event_type_id) {
-      return NextResponse.json({ success: false, error: 'Title and event_type_id are required' }, { status: 400 });
+    const parsed = createEventSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ success: false, error: parsed.error.issues[0]?.message || 'Invalid event payload' }, { status: 400 });
     }
-
-    const newEvent = db.createEvent(body, user.id);
+    const d = parsed.data;
+    const newEvent = db.createEvent(
+      {
+        ...d,
+        registration_url: validateSafeUrl(d.registration_url) || undefined,
+        event_url: validateSafeUrl(d.event_url) || undefined,
+      },
+      user.id
+    );
     return NextResponse.json({ success: true, data: newEvent }, { status: 201 });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+  } catch (err) {
+    return handleApiError(err);
   }
 }

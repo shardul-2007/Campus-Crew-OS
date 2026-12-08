@@ -7,6 +7,8 @@ import { MonthlyActivityChart } from '@/components/analytics/MonthlyActivityChar
 import { EventMixChart } from '@/components/analytics/EventMixChart';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
+import { Badge } from '@/components/ui/badge';
+import { detectLowParticipationEvents } from '@/lib/intelligence/engine';
 import { ShieldAlert, Download, Info } from 'lucide-react';
 
 export default async function AnalystDashboardPage() {
@@ -17,7 +19,9 @@ export default async function AnalystDashboardPage() {
   const eventMix = db.getEventMix();
   const topCrew = db.getCrewPerformance().slice(0, 5);
   const topColleges = db.getCollegePerformance().slice(0, 5);
-  const highRiskEvents = db.getEvents({ risk: 'HIGH' }).slice(0, 5);
+  const allEvents = db.getEvents();
+  const highRiskEvents = allEvents.filter((e) => e.risk_level === 'HIGH').slice(0, 5);
+  const lowParticipationInsights = detectLowParticipationEvents(allEvents).slice(0, 4);
 
   return (
     <AppShell>
@@ -285,6 +289,40 @@ export default async function AnalystDashboardPage() {
               ))}
             </div>
           </div>
+        </div>
+
+        {/* Low-Participation & Drop-Off Telemetry */}
+        <div className="p-5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border)] space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-[var(--text-main)]">
+                Low-Participation &amp; Drop-Off Alerts ({lowParticipationInsights.length})
+              </h3>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Computed from registration capacity ratios and actual attendance telemetry
+              </p>
+            </div>
+          </div>
+          {lowParticipationInsights.length === 0 ? (
+            <p className="text-xs text-[var(--text-secondary)]">No low-participation events detected.</p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {lowParticipationInsights.map((ins) => (
+                <div key={ins.eventId} className="p-3 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border)] space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <Link href={`/events/${ins.eventCode}`} className="font-medium text-[var(--text-main)] hover:text-[var(--accent)] truncate">
+                      {ins.title} ({ins.eventCode})
+                    </Link>
+                    <Badge variant={ins.severity === 'high' ? 'danger' : 'warning'} size="sm">
+                      {ins.severity}
+                    </Badge>
+                  </div>
+                  <p className="text-[var(--text-secondary)]">{ins.reason}</p>
+                  <p className="text-[11px] text-[var(--text-muted)]">Action: {ins.recommendation}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </AppShell>

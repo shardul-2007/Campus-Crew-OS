@@ -5,6 +5,11 @@ import { checkRateLimit } from '@/lib/security/rate-limit';
 import { campusRepo } from '@/lib/db/campus-repo';
 import { db } from '@/lib/db/store';
 import { normalizeRole } from '@/lib/permissions/rbac';
+import {
+  prioritizeStudentTasks,
+  rankOpportunitiesForStudent,
+  synthesizeAchievementSummary,
+} from '@/lib/intelligence/engine';
 
 /**
  * Server-side AI Campus Assistant Endpoint.
@@ -36,21 +41,60 @@ export async function POST(req: NextRequest) {
     const myActivities = campusRepo.getActivities({ userId: user.id });
     const mySubjects = campusRepo.getSubjects(user.id);
     const myAssignments = campusRepo.getAssignments(user.id);
-    const openOpportunities = campusRepo.getOpportunities().slice(0, 6);
+    const myProjects = campusRepo.getProjects({ ownerId: user.id });
+    const myApplications = campusRepo.getUserApplications(user.id);
+    const allOpportunities = campusRepo.getOpportunities();
+    const myCertificates = db
+      .getEventCertificates()
+      .filter((c) => c.status !== 'revoked' && (c.user_id === user.id || c.recipient_email === user.email));
+    const myMemberships = campusRepo.getClubMemberships(undefined, user.id);
+    const clubs = campusRepo.getClubs({ institutionId: user.institution_id || user.college_id });
     const openEvents = db.getEvents().filter((e) => ['approved', 'scheduled', 'live'].includes(e.status)).slice(0, 5);
-    const clubs = campusRepo.getClubs({ institutionId: user.institution_id || user.college_id }).slice(0, 5);
+
+    const oppScores = rankOpportunitiesForStudent(allOpportunities, studentProfile, myActivities, myApplications);
+    const topMatches = [...allOpportunities]
+      .sort((a, b) => (oppScores[b.id]?.matchScore || 0) - (oppScores[a.id]?.matchScore || 0))
+      .slice(0, 4)
+      .map((o) => ({
+        title: o.title,
+        organization: o.organization,
+        matchScore: oppScores[o.id]?.matchScore || 0,
+        eligibility: oppScores[o.id]?.eligibilityStatus || 'eligible',
+        reason: oppScores[o.id]?.reasons[0] || '',
+      }));
+
+    const prioritizedTasks = prioritizeStudentTasks({
+      subjects: mySubjects,
+      assignments: myAssignments,
+      opportunities: allOpportunities,
+      applications: myApplications,
+      projects: myProjects,
+    });
+
+    const summary = synthesizeAchievementSummary({
+      profile: user,
+      studentProfile,
+      activities: myActivities,
+      certificates: myCertificates,
+      projects: myProjects,
+      memberships: myMemberships,
+      clubs,
+    });
 
     const authorizedContext = {
       userRole: role,
       institution: user.institution_name || user.college_name,
-      skills: studentProfile?.skills || [],
+      skills: summary.topSkills,
       interests: studentProfile?.interests || [],
       activitiesCount: myActivities.length,
-      verifiedActivitiesCount: myActivities.filter((a) => a.verification_status === 'approved').length,
+      verifiedActivitiesCount: summary.verifiedActivitiesCount,
+      readinessScore: summary.readinessScore,
+      achievementHighlights: summary.highlights,
+      prioritizedTasks: prioritizedTasks.slice(0, 4).map((t) => `${t.priority.toUpperCase()}: ${t.title} — ${t.subtitle}`),
       pendingAssignments: myAssignments.filter((a) => a.status !== 'graded' && a.status !== 'submitted').map((a) => `${a.subject_code}: ${a.title} (due ${a.due_date})`),
       upcomingEvents: openEvents.map((e) => `${e.title} (${e.start_date.split('T')[0]})`),
-      matchingOpportunities: openOpportunities.map((o) => `${o.title} @ ${o.organization} [${o.category}]`),
-      campusClubs: clubs.map((c) => `${c.name} (${c.category})`),
+      matchingOpportunities: topMatches.map((m) => `${m.title} @ ${m.organization} — ${m.matchScore}% match (${m.eligibility})`),
+      campusClubs: clubs.slice(0, 5).map((c) => `${c.name} (${c.category})`),
       subjectsCount: mySubjects.length,
     };
 
@@ -130,30 +174,33 @@ export async function POST(req: NextRequest) {
     const lines: string[] = [];
 
     if (lower.includes('resume') || lower.includes('achievement') || lower.includes('profile') || lower.includes('summarize')) {
-      lines.push(`**Profile & Achievement Summary for ${user.full_name} (${user.institution_name || 'Campus'}):**`);
-      lines.push(`- Recorded Activities: ${authorizedContext.activitiesCount} (${authorizedContext.verifiedActivitiesCount} faculty-verified).`);
-      if (authorizedContext.skills.length > 0) {
-        lines.push(`- Core Skills: ${authorizedContext.skills.join(', ')}.`);
+      lines.push(`**Profile & Achievement Summary for ${user.full_name} (Readiness: ${summary.readinessScore}/100):**`);
+      summary.highlights.forEach((h) => lines.push(`- ${h}`));
+      if (summary.topSkills.length > 0) {
+        lines.push(`- Core Skills: ${summary.topSkills.join(', ')}.`);
       }
-      lines.push(`- Resume Bullet Tip: Quantify impact from your verified activities (e.g., team size, scope, measurable outcome) and attach public portfolio link \`/portfolio/${user.handle || user.crew_code}\`.`);
+      lines.push(`- Public Portfolio: \`/portfolio/${user.handle || user.crew_code}\`.`);
     } else if (lower.includes('opportunit') || lower.includes('intern') || lower.includes('job') || lower.includes('career') || lower.includes('eligib')) {
-      lines.push(`**Recommended Opportunities Based on Your Skills (${authorizedContext.skills.slice(0, 4).join(', ') || 'General'}):**`);
-      authorizedContext.matchingOpportunities.slice(0, 4).forEach((o) => lines.push(`- ${o}`));
-      lines.push(`Visit the **Opportunities** or **Career** workspace to filter by work mode, check eligibility, and track your applications.`);
-    } else if (lower.includes('academic') || lower.includes('assignment') || lower.includes('roadmap') || lower.includes('study')) {
-      lines.push(`**Academic & Learning Roadmap:**`);
-      if (authorizedContext.pendingAssignments.length > 0) {
-        lines.push(`- Pending Assignments: ${authorizedContext.pendingAssignments.join(' | ')}`);
+      lines.push(`**Top Ranked Opportunities by Skills & Eligibility:**`);
+      topMatches.forEach((m) => lines.push(`- **${m.title}** @ ${m.organization} — **${m.matchScore}% match** (${m.eligibility})${m.reason ? ` · ${m.reason}` : ''}`));
+      lines.push(`Open **Opportunities** to filter by work mode or track your applications.`);
+    } else if (lower.includes('academic') || lower.includes('assignment') || lower.includes('roadmap') || lower.includes('study') || lower.includes('priority') || lower.includes('deadline')) {
+      lines.push(`**Prioritized Action Plan (${prioritizedTasks.length} tracked items):**`);
+      if (prioritizedTasks.length > 0) {
+        prioritizedTasks.slice(0, 5).forEach((t) => lines.push(`- [${t.priority.toUpperCase()}] ${t.title} — ${t.subtitle}`));
       } else {
-        lines.push(`- All tracked assignments are up to date.`);
+        lines.push(`- All assignments, deadlines, and attendance targets are currently on track.`);
       }
-      lines.push(`- Suggested Next Step: Balance 75%+ attendance across your ${authorizedContext.subjectsCount} active subjects while logging weekly project milestones.`);
     } else {
       lines.push(`**Campus Crew OS Guidance (${role.replace('_', ' ').toUpperCase()}):**`);
+      if (prioritizedTasks.length > 0) {
+        lines.push(`- **Top Priority:** ${prioritizedTasks[0].title} (${prioritizedTasks[0].subtitle})`);
+      }
+      if (topMatches.length > 0) {
+        lines.push(`- **Best Opportunity Match:** ${topMatches[0].title} (${topMatches[0].matchScore}% match)`);
+      }
       lines.push(`- **Upcoming Events:** ${authorizedContext.upcomingEvents.slice(0, 3).join(' • ') || 'Check Events tab'}`);
-      lines.push(`- **Active Clubs at ${user.institution_name || 'Your Campus'}:** ${authorizedContext.campusClubs.slice(0, 3).join(' • ') || 'Explore Communities'}`);
-      lines.push(`- **Pending Academic Tasks:** ${authorizedContext.pendingAssignments.length}`);
-      lines.push(`- **Opportunities Listed:** ${authorizedContext.matchingOpportunities.length} (including labeled sample tracks)`);
+      lines.push(`- **Verified Activities:** ${summary.verifiedActivitiesCount} verified (${summary.readinessScore}/100 readiness score)`);
     }
 
     return NextResponse.json({

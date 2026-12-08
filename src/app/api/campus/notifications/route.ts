@@ -29,7 +29,8 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ success: true });
     }
     if (body?.action === 'mark_read' && body.notificationId) {
-      db.markNotificationRead(body.notificationId);
+      const ok = db.markNotificationRead(body.notificationId, user.id);
+      if (!ok) return NextResponse.json({ success: false, error: 'Notification not found or forbidden' }, { status: 404 });
       return NextResponse.json({ success: true });
     }
     if (body?.action === 'update_preferences') {
