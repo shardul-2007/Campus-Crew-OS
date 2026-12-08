@@ -11,20 +11,16 @@ interface Props {
 
 export async function AppShell({ children }: Props) {
   const currentUser = await getCurrentUser();
-  if (!currentUser) {
-    return <div>{children}</div>;
-  }
-
-  const notifications = db.getNotifications(currentUser.id);
+  const notifications = currentUser ? db.getNotifications(currentUser.id) : [];
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col md:flex-row font-sans selection:bg-emerald-500 selection:text-black">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col md:flex-row font-sans selection:bg-emerald-500 selection:text-black transition-colors">
       <CommandPalette />
       <AppSidebar currentUser={currentUser} />
       <div className="flex-1 flex flex-col min-w-0">
         <AppHeader currentUser={currentUser} unreadCount={unreadCount} />
-        <main className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto animate-in fade-in duration-200">
+        <main className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto">
           {children}
         </main>
       </div>

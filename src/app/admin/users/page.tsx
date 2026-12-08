@@ -1,13 +1,13 @@
 import React from 'react';
 import Link from 'next/link';
-import { requireRole } from '@/lib/auth/session';
+import { requirePageAuth } from '@/lib/auth/session';
 import { db } from '@/lib/db/store';
 import { AppShell } from '@/components/layout/AppShell';
 import { Button } from '@/components/ui/button';
 import { Users2, Shield, Building2, Check, X } from 'lucide-react';
 
 export default async function AdminUsersPage() {
-  await requireRole(['admin']);
+  await requirePageAuth(['admin']);
 
   const profiles = db.getProfiles();
 

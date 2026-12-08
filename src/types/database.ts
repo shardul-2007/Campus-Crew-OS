@@ -1,4 +1,17 @@
-export type UserRole = 'crew_member' | 'analyst' | 'admin' | 'program_manager' | 'technical_lead';
+export type UserRole =
+  | 'student'
+  | 'faculty'
+  | 'club_admin'
+  | 'event_organizer'
+  | 'placement_cell'
+  | 'college_admin'
+  | 'super_admin'
+  // Legacy compatibility roles
+  | 'crew_member'
+  | 'analyst'
+  | 'admin'
+  | 'program_manager'
+  | 'technical_lead';
 
 export type EventStatus =
   | 'draft'
@@ -96,12 +109,18 @@ export type PromotionChannel =
 export interface Profile {
   id: string;
   crew_code: string;
+  handle?: string;
   full_name: string;
   email: string;
+  password_hash?: string;
   phone?: string;
   avatar_url?: string;
   college_id?: string;
   college_name?: string;
+  institution_id?: string;
+  institution_name?: string;
+  department_id?: string;
+  department_name?: string;
   course?: string;
   graduation_year?: number;
   city?: string;
@@ -111,6 +130,7 @@ export interface Profile {
   github_url?: string;
   role: UserRole;
   is_active: boolean;
+  email_verified?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -159,6 +179,10 @@ export interface EventRecord {
   registration_url?: string;
   event_url?: string;
   platform: 'HRW' | 'HRC' | 'Other';
+  scope?: 'college' | 'inter_college' | 'national' | 'international';
+  club_id?: string;
+  schedule_summary?: string;
+  waitlist_enabled?: boolean;
   actual_registrations: number;
   actual_participants: number;
   completed_submissions: number;
@@ -373,16 +397,21 @@ export interface EventPromotion {
 
 export interface Certificate {
   id: string;
+  certificate_code?: string;
+  user_id?: string;
   event_id: string;
   event_title?: string;
+  title?: string;
+  issuer_name?: string;
   participant_id?: string;
-  certificate_type: 'participation' | 'winner';
+  certificate_type: 'participation' | 'winner' | 'completion' | 'achievement';
   recipient_name: string;
   recipient_email?: string;
   certificate_url: string;
   generated_at: string;
   distributed_at?: string;
-  status: 'generated' | 'distributed' | 'pending';
+  status: 'generated' | 'distributed' | 'pending' | 'issued' | 'revoked';
+  revoked_reason?: string;
 }
 
 export interface RewardSubmission {

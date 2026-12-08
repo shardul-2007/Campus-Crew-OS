@@ -1,15 +1,16 @@
 {
-  "name": "campuscrew-intelligence",
-  "version": "2026.1.0",
-  "description": "CampusCrew Intelligence — AI-Powered Engineering Operations Hub for Atlassian Forge (Codegeist 2026)",
+  "name": "campus-crew-os",
+  "version": "6.0.0",
+  "description": "Campus Crew OS — One Campus. Every Opportunity. One Connected Ecosystem.",
   "private": true,
   "scripts": {
-    "dev": "vite static",
-    "build": "vite build static",
-    "build:ui": "vite build static",
-    "test": "tsx tests/forge-integration.test.ts",
-    "test:legacy": "tsx tests/e2e-workflow.test.ts",
-    "lint": "next lint"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "prisma:generate": "prisma generate",
+    "test": "tsx tests/e2e-workflow.test.ts && tsx tests/campus-os-e2e.test.ts"
   },
   "dependencies": {
     "@forge/api": "^8.5.0",

@@ -1,277 +1,141 @@
-# CampusCrew Intelligence — AI-Powered Engineering Operations Hub
+# Campus Crew OS
 
-> **Atlassian Codegeist 2026 Hackathon Submission**  
-> **Primary Category:** Apps for Software Teams  
-> **Platform:** Atlassian Forge (Jira Cloud, Confluence Cloud, Atlassian Rovo)
+**One Campus. Every Opportunity. One Connected Ecosystem.**
 
-[![Atlassian Forge](https://img.shields.io/badge/Platform-Atlassian%20Forge-0052CC?logo=atlassian&logoColor=white)](https://developer.atlassian.com/platform/forge/)
-[![Jira Cloud](https://img.shields.io/badge/Integration-Jira%20Cloud%20REST%20v3-0052CC?logo=jira&logoColor=white)](https://developer.atlassian.com/cloud/jira/platform/rest/v3/intro/)
-[![Confluence Cloud](https://img.shields.io/badge/Integration-Confluence%20REST%20v2-172B4D?logo=confluence&logoColor=white)](https://developer.atlassian.com/cloud/confluence/rest/v2/intro/)
-[![Atlassian Rovo](https://img.shields.io/badge/AI-Atlassian%20Rovo%20Agent-00B8D9?logo=probot&logoColor=white)](https://www.atlassian.com/software/rovo)
-[![Test Suite](https://img.shields.io/badge/Tests-43%20Passed%20%7C%200%20Failed-10B981)](#-automated-testing)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+Campus Crew OS is a multi-institution Student & Campus Operating System built with Next.js 14, TypeScript, Tailwind CSS, and PostgreSQL/Prisma. It brings together academics, 30+ student activity categories, clubs, events, hackathons, projects, opportunities, placements, verified credentials, and institutional administration into one connected platform.
 
 ---
 
-## 🎯 The Problem
+## 1. Product Overview
+Campus Crew OS serves as a unified digital workspace for students, faculty mentors, student clubs, event organizers, placement cells, college administrators, and platform super admins across multiple colleges and universities.
 
-Modern software engineering teams suffer from severe **context fragmentation**:
-1. **Disconnected Silos:** Tasks live in Jira, architectural decisions live in Confluence, workload capacity lives in team heads, and delivery risks stay hidden until deadline day.
-2. **Missing Documentation Blindspots:** High-priority Jira epics and stories are frequently built and shipped without linked Confluence technical specifications, PRDs, or operational runbooks.
-3. **Unresolved Critical Blockers:** Blocked issues linger in sprints for days, accumulating cycle-time delay without root-cause diagnostics or automated escalation.
-4. **Workload Inequity & SPOF Bottlenecks:** Engineering managers lack visibility into uneven work distribution, parallel in-progress stream saturation (WIP violations), and Single Point of Failure (SPOF) domains where only one engineer holds critical technical knowledge.
+## 2. Problem Statement
+Student life and campus administration are fragmented across disconnected spreadsheets, messaging groups, PDF notices, and single-purpose portals:
+- Students lack a single verified record of their academic, extracurricular, hackathon, research, and leadership journey.
+- Clubs, event organizers, and placement cells struggle with manual registrations, attendance sheets, and certificate verification.
+- Colleges lack cross-departmental visibility into student participation and engagement.
 
----
+## 3. Chosen Vertical
+**Campus** — Higher Education, Student Communities, Academic Tracking, and Campus Career Operations.
 
-## 🚀 The Solution: CampusCrew Intelligence
+## 4. Target Audience
+- **Students** across colleges and universities
+- **Faculty & Mentors** reviewing activities, research, and capstone projects
+- **Club & Community Admins** managing student organizations
+- **Event Organizers** running workshops, fests, and competitions
+- **Placement Cells** coordinating recruitment drives and eligibility
+- **College Administrators** overseeing institution-wide engagement
+- **Platform Super Admins** managing multiple institutions and governance
 
-**CampusCrew Intelligence** connects the dots between Jira Cloud, Confluence Cloud, and team knowledge into an actionable, AI-powered engineering operations hub. Built natively on **Atlassian Forge** with Custom UI and an autonomous **Atlassian Rovo Agent**, it gives engineering leads and development squads 360-degree visibility over delivery health.
+## 5. Problems Solved
+1. **Fragmented Student Records:** Consolidated 30-category Student Activity Hub with faculty verification and public portfolio export.
+2. **Manual Event & Attendance Tracking:** Registration capacity/waitlist logic, QR check-in attendance, and 10-stage event lifecycle management.
+3. **Unverified Achievements:** Tamper-evident certificate codes with QR verification pages, verification lookup logs, and revocation support.
+4. **Disconnected Career & Academic Planning:** Integrated subject attendance, assignments, timetable, opportunity discovery, and placement eligibility checks.
+5. **Security & Privacy Gaps:** Strict server-side RBAC across 7 roles, `scrypt` password hashing, HMAC-signed sessions, rate limiting, and placement privacy isolation.
 
-```
-                  ┌───────────────────────────────────────────────┐
-                  │          CampusCrew Intelligence              │
-                  │       (Atlassian Forge Custom UI)             │
-                  └──────┬─────────────────┬────────────────┬─────┘
-                         │                 │                │
-            ┌────────────▼─────────┐       │       ┌────────▼─────────────┐
-            │      Jira Cloud      │       │       │   Confluence Cloud   │
-            │                      │       │       │                      │
-            │ • Active Sprints     │       │       │ • Architecture Specs │
-            │ • Issues & Epics     │       │       │ • Technical PRDs     │
-            │ • Blocked Tickets    │       │       │ • Incident Runbooks  │
-            │ • Velocity & Points  │       │       │ • Stale Doc Checks   │
-            └──────────────────────┘       │       └──────────────────────┘
-                                           │
-                         ┌─────────────────▼────────────────┐
-                         │      Atlassian Rovo Agent        │
-                         │                                  │
-                         │ • Sprint Health Summarizer       │
-                         │ • Blocker Root-Cause Explainer   │
-                         │ • Delivery Confidence Predictor  │
-                         │ • Grounded 3LO Recommendations   │
-                         └──────────────────────────────────┘
-```
+## 6. Features
+- **7 Role-Based Workspaces:** `student`, `faculty`, `club_admin`, `event_organizer`, `placement_cell`, `college_admin`, `super_admin`.
+- **30-Category Student Activity Hub (`/activities`):** Log, filter, search, sort, attach evidence, manage visibility, and route through faculty verification.
+- **Events & QR Check-In (`/events`, `/events/[eventCode]`):** Full event lifecycle, registration, waitlists, QR pass generation, organizer QR check-in, and CSV export.
+- **Hackathon & Competition Hub (`/hackathons`):** Team creation with invite codes, member joining, GitHub/demo project submissions, 4-criterion judge evaluation, and live leaderboard.
+- **Clubs & Communities (`/communities`):** Multi-college club directory, admin approval, membership applications, announcements, and discussions.
+- **Opportunity Discovery Engine (`/opportunities`):** 15 opportunity categories, skill/work-mode filters, bookmarking, and application status tracking (sample entries clearly labeled `Sample Data`).
+- **Project & Portfolio Workspace (`/projects`, `/portfolio/[handle]`):** Milestone tracking, faculty reviews, public showcase, verified badges (only on approved records), privacy controls, and JSON/printable resume export.
+- **Certificate & QR Verification (`/certificates`, `/certificates/verify/[code]`):** Duplicate-protected issuance, QR codes, public lookup history, and revocation support.
+- **Academic Management (`/academics`):** Subjects, live attendance tracker, assignments, weekly timetable, and study notes/resources.
+- **Placement & Career Development (`/career`):** Recruitment drives, CGPA eligibility filtering, interview readiness checklist, and privacy-protected applicant rosters.
+- **AI Campus Assistant (`/assistant`):** Optional configurable LLM endpoint (`AI_PROVIDER` = `gemini` | `openai` | `disabled`) with strict RBAC context, rate limiting, and built-in offline campus advisor fallback.
+- **Multi-Institution Governance (`/super-admin`, `/colleges`) & Light/Dark Themes.**
 
----
+## 7. Technical Architecture
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) for system diagrams, RBAC rules, and end-to-end workflows.
 
-## ✨ Core Features
+## 8. Technology Stack
+- **Frontend:** Next.js 14.2.15 (App Router), React 18, TypeScript 5, Tailwind CSS 3, Lucide Icons, Recharts.
+- **Backend:** Next.js Route Handlers & Server Actions, Zod validation, sliding-window rate limiting.
+- **Security:** Node `crypto` (`scryptSync` + `timingSafeEqual` + HMAC-SHA256 `httpOnly` session cookies).
+- **Database:** PostgreSQL relational schema (`prisma/schema.prisma` + `supabase/migrations/`) with persistent local store adapter (`src/lib/db/store.ts` & `src/lib/db/campus-repo.ts`) for zero-config local execution.
+- **Documents & QR:** `pdf-lib`, `qrcode`, `xlsx`.
 
-### 1. Engineering Command Center
-- **Active Sprint Telemetry:** Real-time tracking of sprint goals, days remaining, velocity score, and story points burndown.
-- **Issue Distribution Breakdown:** Live distribution across To Do, In Progress, In Review, Done, and Blocked categories.
-- **Blocker Severity Matrix:** Automatically diagnoses blocked tickets, tracks blocker age in hours, pinpoints root-cause categories (Infrastructure, PR Review Lag, External API, Unspecified Requirements), and suggests tactical mitigations.
-- **Filterable Ticket Runway:** Instant inspection of tickets with priority badges, story points, and assignee avatars.
+## 9. Database Schema
+- Full normalized Prisma schema: [`prisma/schema.prisma`](prisma/schema.prisma)
+- PostgreSQL SQL migrations: [`supabase/migrations/20261005000000_campus_crew_os_init.sql`](supabase/migrations/20261005000000_campus_crew_os_init.sql) and [`supabase/migrations/20261208000000_campus_os_full_schema.sql`](supabase/migrations/20261208000000_campus_os_full_schema.sql)
 
-### 2. Context Intelligence Engine
-- **Automated Jira ⟷ Confluence Linking:** Semantic and concept correlation matching active Jira issues to relevant Confluence technical specs, RFCs, and runbooks.
-- **Missing Documentation Alerts:** Automatically flags High/Highest priority Jira tickets that have 0 linked Confluence architecture specs or PRDs before release.
-- **Documentation Completeness Gauge (0–100%):** Evolved from CampusCrew's documentation scoring system into an automated engineering compliance metric with an 80%+ release threshold.
-- **Stale Documentation Detector:** Alerts engineering leads when Confluence runbooks exceed the 30-day compliance cadence while linked code components continue to evolve.
-
-### 3. AI Engineering Assistant & Atlassian Rovo Agent
-- **One-Click Intelligence Actions:**
-  - *Sprint Summary & Health:* Synthesizes completed work, in-review tickets, and active bottlenecks.
-  - *Deep Blocker Root-Cause Analysis:* Analyzes blocker duration, cross-service PR dependencies, and infrastructural contention.
-  - *Predictive Release Delivery Risk:* Evaluates burn rate deficit, workload skew, and release fragility.
-- **Zero-Hallucination Grounded Citations:** Every AI insight explicitly cites the exact retrieved Jira issue keys (`ENG-101`, `ENG-102`, `ENG-104`) and Confluence document titles.
-- **Atlassian Rovo Actions:** Full integration with Rovo conversational workflows through `get-project-overview`, `get-context-intelligence`, and `analyze-delivery-risks` actions.
-
-### 4. Team Workload Intelligence
-- **Developer Workload Matrix:** Active issues, parallel in-progress streams, review load, and total assigned story points.
-- **WIP Overload Warnings:** Alerts when engineers exceed safe Work-in-Progress (WIP) thresholds (> 2 parallel streams, > 8 points while blocked).
-- **Unassigned Work Queue:** Flags high-priority unassigned tickets with 1-click reassignment to available engineers.
-- **Single Point of Failure (SPOF) Detection:** Identifies critical component domains (e.g., Database, Auth Service) monopolized by a single engineer.
-
-### 5. Decision & Knowledge Tracking (ADR Hub)
-- **Architecture Decision Records (ADRs):** Persistent technical decision directory backed by Forge App Storage (`storage:app`).
-- **Jira & Confluence Cross-Binding:** Binds decisions to Jira keys (`ENG-101`) and Confluence pages (`conf-201`).
-- **Interactive ADR Logger:** Modal form allowing architects to record Title, Status (Proposed, Accepted, Superseded, Deprecated), Context, Decision, and Consequences.
-- **Stale ADR Detector:** Identifies accepted ADRs whose corresponding Jira tickets completed without official documentation sync.
-
-### 6. Release Delivery Confidence Dashboard
-- **Composite Delivery Health Score (0–100%):** Mathematical multi-factor evaluation combining:
-  - Sprint Velocity Pacing (30% weight)
-  - Blocker Health (30% weight)
-  - Documentation Coverage (20% weight)
-  - Team Workload Balance (20% weight)
-- **Risk Radar & Prioritized Mitigations:** Categorized risk indicators with actionable mitigations for engineering managers.
-- **1-Click Executive Summary Export:** Formatted release readiness report for leadership syncs.
-
----
-
-## 🛠️ Atlassian Forge Architecture & Modules
-
-CampusCrew Intelligence is authored strictly according to official Atlassian Forge specifications (`manifest.yml`):
-
-| Module | Key | Title / Purpose |
-| :--- | :--- | :--- |
-| `jira:projectPage` | `campuscrew-engineering-hub` | Project-level engineering operations cockpit directly in the Jira project sidebar. |
-| `jira:globalPage` | `campuscrew-global-hub` | Cross-project engineering operations view for engineering leadership. |
-| `confluence:globalPage` | `campuscrew-confluence-hub` | Decision Hub and documentation coverage view inside Confluence. |
-| `rovo:agent` | `campuscrew-rovo-agent` | Autonomous AI operations assistant discoverable in Atlassian Rovo. |
-| `action` | `get-project-overview` | Rovo action returning real-time sprint status, velocity, and blocker count. |
-| `action` | `get-context-intelligence` | Rovo action auditing Confluence documentation coverage and missing specs. |
-| `action` | `analyze-delivery-risks` | Rovo action computing release confidence scores and SPOF bottlenecks. |
-
-### Least-Privilege Scopes
-- `read:jira-work`: Read project tickets, sprints, issue links, statuses, and components.
-- `read:jira-user`: Read assignees, reporters, and account IDs.
-- `read:confluence-content.summary`: Read page titles, excerpts, and metadata.
-- `read:confluence-space.summary`: Read Confluence space keys.
-- `read:confluence-props`: Read page properties.
-- `storage:app`: Tenant-isolated Forge persistent storage for ADRs and configuration.
-
----
-
-## 🧪 Automated Testing
-
-CampusCrew Intelligence includes a 43-assertion automated test suite verifying every layer of the architecture:
-
+## 10. Installation Instructions
 ```bash
-npm test
-```
-
-### Test Coverage Matrix
-```
-================================================================
-  CAMPUSCREW INTELLIGENCE — ATLASSIAN CODEGEIST 2026 TEST SUITE
-================================================================
-
---- 1. JIRA DATA RETRIEVAL & SPRINT DIAGNOSTICS ---
-  [PASS] Retrieves Jira issues collection
-  [PASS] Contains expected key ENG-101
-  [PASS] All issues have valid statusCategory and priority
-  [PASS] Retrieves active sprint payload
-  [PASS] Sprint has positive total story points
-  [PASS] Diagnoses blocked tickets
-  [PASS] Detects infrastructure root-cause on database blocker
-  [PASS] Every blocker includes tactical mitigation
-
---- 2. CONFLUENCE CONTEXT LINKING & MISSING DOC DETECTION ---
-  [PASS] Retrieves Confluence documentation pages
-  [PASS] Establishes bi-directional context links
-  [PASS] Correlates ENG-101 to OAuth Confluence architecture spec
-  [PASS] Calculates valid coverage percentage
-  [PASS] Flags high-priority tickets with missing documentation
-  [PASS] Correctly flags ENG-107 as missing spec
-
---- 3. TEAM WORKLOAD INTELLIGENCE & SPOF DETECTION ---
-  [PASS] Aggregates workload across team members
-  [PASS] Detects unassigned sprint issues
-  [PASS] Detects overloaded engineers exceeding WIP limits
-  [PASS] Identifies Single Point of Failure (SPOF) domain monopolies
-  [PASS] Flags Database domain as high SPOF risk
-
---- 4. ARCHITECTURE DECISION RECORDS (ADR) HUB ---
-  [PASS] Retrieves recorded ADRs
-  [PASS] Records new ADR with valid identifier
-  [PASS] Persists new ADR into storage collection
-
---- 5. AI ENGINEERING ASSISTANT & GROUNDED CITATIONS ---
-  [PASS] Generates comprehensive sprint intelligence summary
-  [PASS] AI grounds summary strictly in retrieved Jira issue keys
-  [PASS] AI references actual retrieved Confluence document titles
-  [PASS] Produces prioritized tactical interventions
-  [PASS] Calculates composite confidence score
-  [PASS] Assigns valid delivery risk tier
-
---- 6. FORGE RESOLVER FUNCTIONS ---
-  [PASS] Resolver getEngineeringOverview returns valid project
-  [PASS] Resolver returns populated issues payload
-  [PASS] Resolver getContextIntelligence computes coverage
-  [PASS] Resolver runAIEngineeringAssistant handles risk forecast
-
---- 7. ATLASSIAN ROVO AGENT ACTIONS ---
-  [PASS] Rovo action get-project-overview executes successfully
-  [PASS] Rovo action returns blocker summaries
-  [PASS] Rovo action get-context-intelligence reports coverage
-  [PASS] Rovo action analyze-delivery-risks reports risk tier
-
---- 8. EMPTY STATES & ZERO DIVISION BOUNDARY TESTS ---
-  [PASS] Empty issue list yields 100% coverage without NaN or division by zero
-  [PASS] Empty issue list yields 0 missing docs
-  [PASS] Empty issue list yields empty team member array
-  [PASS] Empty issue list yields 0 total story points
-  [PASS] Confidence score remains numeric when sprint points are 0
-
---- 9. INVALID INPUTS & ERROR HANDLING ---
-  [PASS] Properly rejects invalid ADR missing required fields
-  [PASS] Rovo handler safely handles unsupported action keys
-
-================================================================
-  TEST RESULTS: 43 PASSED, 0 FAILED (TOTAL: 43)
-================================================================
-```
-
----
-
-## 💻 Installation & Deployment
-
-### Prerequisites
-- Node.js >= 18.x (tested on v24.18.0)
-- npm >= 9.x
-- Atlassian Cloud site with Jira Software & Confluence
-- Atlassian Forge CLI (`npm install -g @forge/cli`)
-
-### Step 1: Install Dependencies
-```bash
+git clone https://github.com/shardul-2007/Campus-Crew-OS.git
+cd Campus-Crew-OS
 npm install
+cp .env.example .env.local
 ```
 
-### Step 2: Build the Forge Custom UI
+## 11. Environment Variables
+Configured in [`.env.example`](.env.example):
+- `DATABASE_URL` — PostgreSQL connection string
+- `AUTH_SECRET` — Long random secret for HMAC-SHA256 session & reset token signing
+- `NEXT_PUBLIC_APP_URL` — Public base URL (e.g. `https://your-app.vercel.app`)
+- `AI_PROVIDER` — `disabled` (default), `gemini`, or `openai`
+- `AI_API_KEY`, `AI_MODEL` — Optional server-side LLM configuration
+- `RESEND_API_KEY`, `EMAIL_FROM` — Optional transactional email delivery
+
+## 12. Local Development
 ```bash
-npm run build
-```
-*This compiles the React 18 Custom UI bundle with relative asset paths into `static/dist`.*
-
-### Step 3: Run Local Interactive Dev Server (Optional)
-```bash
-npm run dev
-```
-*Launches the interactive operations hub on `http://localhost:3000` with the built-in dev bridge adapter.*
-
-### Step 4: Deploy & Install to Atlassian Cloud
-```bash
-# Log in to your Atlassian developer account
-forge login
-
-# Register the app (if deploying a new instance)
-forge register
-
-# Deploy code to Forge Cloud development environment
-forge deploy
-
-# Install the app into your Jira & Confluence Cloud site
-forge install
+npm run dev        # Start Next.js development server on http://localhost:3000
+npm run typecheck  # TypeScript strict check
+npm run lint       # ESLint check
+npm test           # Run legacy + full Campus Crew OS E2E test suites
+npm run build      # Production Next.js build
 ```
 
----
+### Sample Evaluation Accounts (`/login`)
+All sample personas use password `DemoPass123!` (or one-click persona buttons on `/login`):
+- Student: `crew@example.com`
+- Faculty Mentor: `faculty@example.com`
+- Club Admin: `club@example.com`
+- Event Organizer: `organizer@example.com`
+- Placement Cell: `placement@example.com`
+- College Admin: `analyst@example.com`
+- Super Admin: `admin@example.com`
 
-## 🔒 Security & Privacy
+## 13. Deployment
+Configured for **Vercel** via [`vercel.json`](vercel.json) (or containerized deployment on Google Cloud Run):
+1. Set `AUTH_SECRET`, `DATABASE_URL`, and `NEXT_PUBLIC_APP_URL` in your hosting environment.
+2. Run database migrations against PostgreSQL (`prisma migrate deploy` or apply `supabase/migrations/*.sql`).
+3. Build command: `npm run build` | Start command: `npm start`.
 
-CampusCrew Intelligence follows strict enterprise security best practices:
-1. **Tenant Isolation:** All data storage is partitioned by Atlassian Cloud tenant ID using Forge App Storage (`storage:app`). No cross-tenant data bleed is possible.
-2. **Atlassian 3LO Authentication:** Uses official Forge OAuth 2.0 3LO context (`asUser()`). The app never asks for or stores user passwords or API tokens.
-3. **No External Secrets:** No database credentials or third-party API keys are embedded or required in code.
-4. **Least-Privilege Authorization:** Requested scopes are strictly limited to `read:` permissions on necessary entities.
+## 14. Security
+- Password hashing via `scrypt` with random per-user salt and `timingSafeEqual`.
+- Signed `httpOnly`, `sameSite=lax` session cookies (no plaintext role cookies, no silent RBAC bypasses).
+- Strict server-side RBAC enforcement returning HTTP `401`/`403` on unauthorized API requests.
+- Rate limiting on login, password reset, and AI endpoints.
+- CSV formula neutralization on `/api/export` and strict URL/MIME validation on uploads.
 
-See [SECURITY.md](SECURITY.md) for full threat modeling and compliance details.
+## 15. Assumptions
+- Local development and CI tests use the persistent JSON-backed store (`.campus_crew_os_data.json`) when `DATABASE_URL` is not running locally; production deployments connect to PostgreSQL via the provided schema and migrations.
+- Seeded opportunities, hackathons, and placement drives are explicitly labeled as **Sample Data** (`is_sample_data: true`) and represent no external official partnerships.
 
----
+## 16. Future Scope
+- Live PostgreSQL Prisma repository swap when hosted DB credentials are attached.
+- Real-time WebSocket notifications and calendar `.ics` sync.
+- Institutional SSO (SAML / Google Workspace for Education).
+- Automated PDF transcript & verified resume generator.
 
-## 📜 Documentation Index
+## 17. Screenshots
+Key views implemented and ready to capture once running locally (`npm run dev`):
+- Landing Page (`/`)
+- Universal Overview Dashboard (`/dashboard`)
+- 30-Category Student Activity Hub (`/activities`)
+- Events & QR Check-In (`/events`, `/events/[eventCode]`)
+- Hackathon & Team Hub (`/hackathons`)
+- Clubs & Communities (`/communities`)
+- Opportunity Discovery Engine (`/opportunities`)
+- Academic Workspace (`/academics`)
+- Placement & Career Portal (`/career`)
+- Public Student Portfolio (`/portfolio/shardul-parihar`)
+- Public QR Certificate Verifier (`/certificates/verify/[code]`)
+- Faculty (`/faculty`) & Super Admin (`/super-admin`) Consoles
 
-- [ARCHITECTURE.md](ARCHITECTURE.md) — Comprehensive technical architecture, data flow diagrams, and resolver specifications.
-- [CODEGEIST_IMPLEMENTATION_PLAN.md](CODEGEIST_IMPLEMENTATION_PLAN.md) — Full audit of the original codebase and evolution roadmap.
-- [TESTING.md](TESTING.md) — Complete test matrix, edge case analysis, and validation instructions.
-- [SECURITY.md](SECURITY.md) — Security posture, scope justification, and data retention policies.
-- [DEMO_SCRIPT.md](DEMO_SCRIPT.md) — Step-by-step judge walkthrough and demo guide.
-- [SCREENSHOTS.md](SCREENSHOTS.md) — UI screenshots and visual interface catalog.
-
----
-
-## 🏆 Hackathon Compliance & Strict Rules
-
-- **Originality:** Rebuilt and transformed from the open-source CampusCrew OS foundation specifically for Atlassian Codegeist 2026.
-- **Genuine Integrations:** Directly interfaces with official Atlassian Forge APIs (`@forge/api`, `@forge/resolver`, `@forge/bridge`), Jira REST API v3, Confluence REST API v2, and Atlassian Rovo Agent specifications.
-- **No Fictitious Claims:** Accurately documents supported Forge modules and provides automated test verification for every capability.
+## 18. Live Application Link
+- Repository: https://github.com/shardul-2007/Campus-Crew-OS
+- Local Preview: `http://localhost:3000` (after running `npm run dev` or `npm start`)

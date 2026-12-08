@@ -1,11 +1,11 @@
 import React from 'react';
-import { requireRole } from '@/lib/auth/session';
+import { requirePageAuth } from '@/lib/auth/session';
 import { db } from '@/lib/db/store';
 import { AppShell } from '@/components/layout/AppShell';
 import { History, Shield, User } from 'lucide-react';
 
 export default async function AuditLogPage() {
-  await requireRole(['admin', 'analyst']);
+  await requirePageAuth(['admin', 'analyst']);
 
   const logs = db.getAuditLogs();
 

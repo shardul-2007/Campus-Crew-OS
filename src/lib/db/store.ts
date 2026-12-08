@@ -40,10 +40,82 @@ import {
   INITIAL_MONTHLY_GOALS,
   generateInitialEvents
 } from './mock-data';
+import {
+  Institution,
+  Department,
+  StudentAcademicProfile,
+  StudentActivity,
+  CampusClub,
+  ClubMembership,
+  ClubAnnouncement,
+  ClubDiscussion,
+  Opportunity,
+  OpportunityApplication,
+  Hackathon,
+  HackathonTeam,
+  HackathonSubmission,
+  CampusProject,
+  AcademicSubject,
+  AcademicAssignment,
+  TimetableSlot,
+  AcademicResource,
+  PlacementDrive,
+  CampusEventRegistration,
+  CertificateVerificationLog,
+  NotificationPreference,
+} from '@/types/campus';
+import {
+  buildInitialInstitutions,
+  buildInitialDepartments,
+  buildAdditionalRoleProfiles,
+  buildInitialStudentProfiles,
+  buildInitialActivities,
+  buildInitialClubs,
+  buildInitialClubMemberships,
+  buildInitialClubAnnouncements,
+  buildInitialClubDiscussions,
+  buildInitialOpportunities,
+  buildInitialApplications,
+  buildInitialHackathons,
+  buildInitialHackathonTeams,
+  buildInitialHackathonSubmissions,
+  buildInitialProjects,
+  buildInitialSubjects,
+  buildInitialAssignments,
+  buildInitialTimetable,
+  buildInitialAcademicResources,
+  buildInitialPlacementDrives,
+  buildInitialEventRegistrations,
+  buildInitialCertificateVerifications,
+  buildInitialNotificationPreferences,
+} from './campus-seed';
+import { hashPassword } from '@/lib/auth/crypto';
 
 interface AppDatabase {
   profiles: Profile[];
   colleges: College[];
+  institutions: Institution[];
+  departments: Department[];
+  studentProfiles: StudentAcademicProfile[];
+  activities: StudentActivity[];
+  clubs: CampusClub[];
+  clubMemberships: ClubMembership[];
+  clubAnnouncements: ClubAnnouncement[];
+  clubDiscussions: ClubDiscussion[];
+  opportunities: Opportunity[];
+  applications: OpportunityApplication[];
+  hackathons: Hackathon[];
+  hackathonTeams: HackathonTeam[];
+  hackathonSubmissions: HackathonSubmission[];
+  projects: CampusProject[];
+  subjects: AcademicSubject[];
+  assignments: AcademicAssignment[];
+  timetable: TimetableSlot[];
+  academicResources: AcademicResource[];
+  placementDrives: PlacementDrive[];
+  eventRegistrations: CampusEventRegistration[];
+  certificateVerifications: CertificateVerificationLog[];
+  notificationPreferences: NotificationPreference[];
   eventTypes: EventTypeItem[];
   events: EventRecord[];
   stages: EventStage[];
@@ -80,11 +152,85 @@ class DataStore {
     this.db = this.loadOrInitialize();
   }
 
+  private hydrateDatabase(rawDb: Partial<AppDatabase>): AppDatabase {
+    const institutions = rawDb.institutions && rawDb.institutions.length > 0
+      ? rawDb.institutions
+      : buildInitialInstitutions();
+    const departments = rawDb.departments && rawDb.departments.length > 0
+      ? rawDb.departments
+      : buildInitialDepartments(institutions);
+
+    const existingProfiles = rawDb.profiles || [...INITIAL_PROFILES];
+    const additionalProfiles = buildAdditionalRoleProfiles();
+    for (const ap of additionalProfiles) {
+      if (!existingProfiles.some((p) => p.email.toLowerCase() === ap.email.toLowerCase())) {
+        existingProfiles.push(ap);
+      }
+    }
+
+    // Ensure every seeded profile has a scrypt password hash, handle, and institution_id
+    const demoPassHash = hashPassword('DemoPass123!');
+    const hydratedProfiles = existingProfiles.map((p) => {
+      const handle =
+        p.handle ||
+        p.full_name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '') ||
+        p.crew_code.toLowerCase();
+      return {
+        ...p,
+        handle,
+        institution_id: p.institution_id || p.college_id || 'col-2',
+        institution_name: p.institution_name || p.college_name || 'College of Engineering, Pune (COEP)',
+        password_hash: p.password_hash || demoPassHash,
+        email_verified: p.email_verified ?? true,
+      };
+    });
+
+    const certificates = (rawDb.certificates || []).map((c) => ({
+      ...c,
+      certificate_code: c.certificate_code || `CC-${c.id.toUpperCase()}`,
+      title: c.title || c.event_title || 'Campus Crew Achievement Certificate',
+      issuer_name: c.issuer_name || 'Campus Crew OS Verified Issuer',
+    }));
+
+    return {
+      ...(rawDb as AppDatabase),
+      profiles: hydratedProfiles,
+      institutions,
+      departments,
+      studentProfiles: rawDb.studentProfiles ?? buildInitialStudentProfiles(),
+      activities: rawDb.activities ?? buildInitialActivities(),
+      clubs: rawDb.clubs ?? buildInitialClubs(),
+      clubMemberships: rawDb.clubMemberships ?? buildInitialClubMemberships(),
+      clubAnnouncements: rawDb.clubAnnouncements ?? buildInitialClubAnnouncements(),
+      clubDiscussions: rawDb.clubDiscussions ?? buildInitialClubDiscussions(),
+      opportunities: rawDb.opportunities ?? buildInitialOpportunities(),
+      applications: rawDb.applications ?? buildInitialApplications(),
+      hackathons: rawDb.hackathons ?? buildInitialHackathons(),
+      hackathonTeams: rawDb.hackathonTeams ?? buildInitialHackathonTeams(),
+      hackathonSubmissions: rawDb.hackathonSubmissions ?? buildInitialHackathonSubmissions(),
+      projects: rawDb.projects ?? buildInitialProjects(),
+      subjects: rawDb.subjects ?? buildInitialSubjects(),
+      assignments: rawDb.assignments ?? buildInitialAssignments(),
+      timetable: rawDb.timetable ?? buildInitialTimetable(),
+      academicResources: rawDb.academicResources ?? buildInitialAcademicResources(),
+      placementDrives: rawDb.placementDrives ?? buildInitialPlacementDrives(),
+      eventRegistrations: rawDb.eventRegistrations ?? buildInitialEventRegistrations(),
+      certificateVerifications: rawDb.certificateVerifications ?? buildInitialCertificateVerifications(),
+      notificationPreferences: rawDb.notificationPreferences ?? buildInitialNotificationPreferences(),
+      certificates,
+    };
+  }
+
   private loadOrInitialize(): AppDatabase {
     try {
       if (fs.existsSync(DATA_FILE_PATH)) {
         const raw = fs.readFileSync(DATA_FILE_PATH, 'utf-8');
-        return JSON.parse(raw);
+        const parsed = JSON.parse(raw);
+        const hydrated = this.hydrateDatabase(parsed);
+        return hydrated;
       }
     } catch (err) {
       console.warn('Failed to read database file, initializing fresh database.', err);
@@ -92,9 +238,13 @@ class DataStore {
 
     // Initialize with comprehensive dataset
     const generated = generateInitialEvents();
-    const initialData: AppDatabase = {
+    const institutions = buildInitialInstitutions();
+    const departments = buildInitialDepartments(institutions);
+    const initialData = this.hydrateDatabase({
       profiles: INITIAL_PROFILES,
       colleges: INITIAL_COLLEGES,
+      institutions,
+      departments,
       eventTypes: INITIAL_EVENT_TYPES,
       events: generated.events,
       stages: generated.stages,
@@ -152,7 +302,7 @@ class DataStore {
           user_id: 'user-crew-1',
           type: 'event_approved',
           title: 'Event Approved: CodeRush 2026',
-          message: 'Your event proposal ACT-2026-00042 has been reviewed and approved by Priya Nair (Analyst).',
+          message: 'Your event proposal ACT-2026-00042 has been reviewed and approved by Priya Nair.',
           entity_type: 'event',
           entity_id: 'ev-main-42',
           is_read: false,
@@ -174,7 +324,7 @@ class DataStore {
       auditLogs: generated.auditLogs,
       improvements: generated.improvements,
       announcements: INITIAL_ANNOUNCEMENTS
-    };
+    });
 
     this.saveToDisk(initialData);
     return initialData;
@@ -192,6 +342,14 @@ class DataStore {
     this.saveToDisk(this.db);
   }
 
+  getRawDb(): AppDatabase {
+    return this.db;
+  }
+
+  commitDb() {
+    this.persist();
+  }
+
   // --- PROFILES & AUTH ---
   getProfiles(): Profile[] {
     return [...this.db.profiles];
@@ -203,6 +361,89 @@ class DataStore {
 
   getProfileByEmail(email: string): Profile | undefined {
     return this.db.profiles.find((p) => p.email.toLowerCase() === email.toLowerCase());
+  }
+
+  getProfileByHandle(handle: string): Profile | undefined {
+    return this.db.profiles.find(
+      (p) =>
+        p.handle?.toLowerCase() === handle.toLowerCase() ||
+        p.crew_code.toLowerCase() === handle.toLowerCase()
+    );
+  }
+
+  createUserProfile(input: {
+    full_name: string;
+    email: string;
+    password_hash: string;
+    role: Profile['role'];
+    institution_id?: string;
+    institution_name?: string;
+    department_id?: string;
+    department_name?: string;
+    course?: string;
+    graduation_year?: number;
+  }): Profile {
+    const id = `user-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const baseHandle = input.full_name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'student';
+    const handle = `${baseHandle}-${Math.floor(100 + Math.random() * 900)}`;
+    const crewCode = `CC-${String(this.db.profiles.length + 1).padStart(4, '0')}`;
+    const now = new Date().toISOString();
+
+    const inst = input.institution_id ? this.db.institutions.find((i) => i.id === input.institution_id) : undefined;
+    const dept = input.department_id ? this.db.departments.find((d) => d.id === input.department_id) : undefined;
+
+    const newProfile: Profile = {
+      id,
+      crew_code: crewCode,
+      handle,
+      full_name: input.full_name,
+      email: input.email.toLowerCase().trim(),
+      password_hash: input.password_hash,
+      college_id: inst?.id || input.institution_id,
+      college_name: inst?.name || input.institution_name,
+      institution_id: inst?.id || input.institution_id,
+      institution_name: inst?.name || input.institution_name,
+      department_id: dept?.id || input.department_id,
+      department_name: dept?.name || input.department_name,
+      course: input.course || 'Undergraduate Program',
+      graduation_year: input.graduation_year || 2028,
+      city: inst?.city,
+      state: inst?.state,
+      role: input.role,
+      is_active: true,
+      email_verified: false,
+      created_at: now,
+      updated_at: now,
+    };
+
+    this.db.profiles.push(newProfile);
+
+    if (input.role === 'student' || input.role === 'crew_member') {
+      this.db.studentProfiles.push({
+        user_id: id,
+        handle,
+        department_id: newProfile.department_id,
+        department_name: newProfile.department_name,
+        academic_year: '1st Year',
+        semester: 1,
+        graduation_year: newProfile.graduation_year || 2028,
+        headline: `Student at ${newProfile.institution_name || 'Campus Crew OS'}`,
+        bio: '',
+        skills: [],
+        interests: [],
+        is_public: true,
+        show_email: false,
+        show_cgpa: false,
+        updated_at: now,
+      });
+    }
+
+    this.logAudit(id, 'User Registered', 'profile', id, null, { email: newProfile.email, role: newProfile.role });
+    this.persist();
+    return newProfile;
   }
 
   updateProfile(id: string, updates: Partial<Profile>, actorId?: string): Profile | null {

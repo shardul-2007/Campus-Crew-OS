@@ -1,243 +1,181 @@
 import React from 'react';
 import Link from 'next/link';
-import { requireAuth } from '@/lib/auth/session';
+import { requirePageAuth } from '@/lib/auth/session';
 import { db } from '@/lib/db/store';
+import { campusRepo } from '@/lib/db/campus-repo';
+import { normalizeRole } from '@/lib/permissions/rbac';
 import { AppShell } from '@/components/layout/AppShell';
-import { EventCard } from '@/components/events/EventCard';
-import { EventStatusBadge } from '@/components/events/EventStatusBadge';
-import { DocumentationScoreGauge } from '@/components/events/DocumentationScoreGauge';
 import { Button } from '@/components/ui/button';
 import {
+  Activity,
+  Award,
+  Briefcase,
   CalendarDays,
-  Users2,
-  CheckCircle2,
-  TrendingUp,
-  Radio,
-  PlusCircle,
-  FileCheck,
-  FileSpreadsheet,
-  BarChart3,
-  Target,
+  Code2,
+  FolderGit2,
+  GraduationCap,
   Sparkles,
+  Users2,
   ArrowRight,
-  ShieldCheck,
-  Clock
+  Bell,
 } from 'lucide-react';
 
-export default async function CrewDashboardPage() {
-  const user = await requireAuth();
-  const allEvents = db.getEvents();
-  const myEvents = allEvents.filter((e) => e.created_by === user.id);
-  const userGoals = db.getMonthlyGoals(user.id);
-  const activeGoal = userGoals[0] || { target_events: 1, completed_events: 1, participants_reached: 126 };
+export default async function UniversalOverviewDashboard({
+  searchParams,
+}: {
+  searchParams?: { error?: string };
+}) {
+  const user = await requirePageAuth();
+  const role = normalizeRole(user.role);
 
-  // Calculate user KPI numbers
-  const verifiedCount = myEvents.filter((e) => e.status === 'verified').length;
-  const totalParticipants = myEvents.reduce((acc, e) => acc + (e.actual_participants || 0), 0);
-  const completedSubs = myEvents.reduce((acc, e) => acc + (e.completed_submissions || 0), 0);
-  const completionRate = totalParticipants > 0 ? Number(((completedSubs / totalParticipants) * 100).toFixed(1)) : 74.5;
-  const avgDocScore = myEvents.length > 0
-    ? Math.round(myEvents.reduce((acc, e) => acc + (e.documentation_score || 0), 0) / myEvents.length)
-    : 85;
-
-  const upcomingEvents = myEvents
-    .filter((e) => ['scheduled', 'approved', 'live'].includes(e.status))
-    .slice(0, 3);
-
+  const activities = campusRepo.getActivities({ userId: user.id });
+  const verifiedActivities = activities.filter((a) => a.verification_status === 'approved').length;
+  const events = db.getEvents();
+  const upcomingEvents = events.filter((e) => ['scheduled', 'approved', 'live'].includes(e.status)).slice(0, 3);
+  const clubs = campusRepo.getClubs({ status: 'approved' });
+  const myClubMemberships = campusRepo.getClubMemberships(undefined, user.id);
+  const opportunities = campusRepo.getOpportunities().slice(0, 3);
+  const myApplications = campusRepo.getUserApplications(user.id);
+  const assignments = campusRepo.getAssignments(user.id);
+  const pendingAssignments = assignments.filter((a) => a.status === 'pending' || a.status === 'in_progress');
+  const projects = campusRepo.getProjects({ ownerId: user.id });
+  const certificates = db.getEventCertificates().filter((c) => c.user_id === user.id || c.recipient_email === user.email);
   const notifications = db.getNotifications(user.id).slice(0, 4);
+  const studentProfile = campusRepo.getStudentProfile(user.id);
 
   return (
     <AppShell>
-      <div className="space-y-8">
-        {/* Top Welcome & Monthly Goal Banner */}
-        <div className="p-6 rounded-2xl bg-gradient-to-r from-slate-900 via-slate-900 to-emerald-950/40 border border-slate-800 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="space-y-6">
+        {searchParams?.error === 'forbidden' && (
+          <div className="p-3 rounded-xl bg-rose-950/70 border border-rose-800 text-rose-200 text-xs">
+            Access restricted: your current role ({role.replace('_', ' ')}) does not have permission for that workspace.
+          </div>
+        )}
+
+        {/* Welcome Header */}
+        <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 mb-1.5">
-              <span className="font-mono text-xs text-emerald-400 font-bold bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800/80">
-                {user.crew_code}
+            <div className="flex flex-wrap items-center gap-2 mb-1.5">
+              <span className="font-mono text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
+                {role.replace('_', ' ')}
               </span>
-              <span className="text-xs text-slate-400">• {user.college_name || 'COEP Pune Chapter'}</span>
+              <span className="text-xs text-slate-500">{user.institution_name || user.college_name}</span>
             </div>
-            <h1 className="text-2xl md:text-3xl font-black text-white">
+            <h1 className="text-2xl font-black text-slate-900 dark:text-white">
               Welcome back, {user.full_name}
             </h1>
-            <p className="text-xs text-slate-300 mt-1 max-w-xl">
-              Track your campus contest execution, review real-time participant engagement, and submit verified proof for monthly certification.
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              One Campus. Every Opportunity. One Connected Ecosystem.
             </p>
           </div>
 
-          {/* Handbook Monthly Goal Pill */}
-          <div className="bg-slate-950/90 border border-emerald-800/60 p-4 rounded-xl min-w-[260px] text-right">
-            <div className="flex items-center justify-between gap-3 mb-1">
-              <span className="text-xs text-slate-400 font-semibold uppercase tracking-wider flex items-center gap-1.5">
-                <Target className="w-3.5 h-3.5 text-emerald-400" />
-                Monthly Target
-              </span>
-              <span className="text-xs font-mono font-bold text-emerald-400">
-                {activeGoal.completed_events} / {activeGoal.target_events} Events
-              </span>
-            </div>
-            <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden mt-2">
-              <div
-                className="bg-emerald-400 h-full rounded-full transition-all"
-                style={{ width: `${Math.min((activeGoal.completed_events / activeGoal.target_events) * 100, 100)}%` }}
-              />
-            </div>
-            <p className="text-[10px] text-slate-400 mt-1.5">
-              Handbook Expectation: Minimum 1 HRW/HRC platform event / month.
-            </p>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/activities">
+              <Button size="sm" variant="primary">Log Activity</Button>
+            </Link>
+            <Link href={`/portfolio/${user.handle || user.crew_code}`}>
+              <Button size="sm" variant="outline">My Portfolio</Button>
+            </Link>
+            <Link href="/assistant">
+              <Button size="sm" variant="outline">
+                <Sparkles className="w-3.5 h-3.5 mr-1 text-emerald-500" /> AI Assistant
+              </Button>
+            </Link>
           </div>
         </div>
 
-        {/* Top 5 KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 flex flex-col justify-between">
-            <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Events This Month</span>
-              <CalendarDays className="w-4 h-4 text-emerald-400" />
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl md:text-3xl font-black text-white font-mono">
-                {myEvents.length}
-              </span>
-              <span className="text-xs text-emerald-400 font-semibold">Active</span>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 flex flex-col justify-between">
-            <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Participants</span>
-              <Users2 className="w-4 h-4 text-cyan-400" />
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl md:text-3xl font-black text-white font-mono">
-                {totalParticipants || 94}
-              </span>
-              <span className="text-xs text-slate-400">attended</span>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 flex flex-col justify-between">
-            <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Verified Events</span>
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl md:text-3xl font-black text-white font-mono">
-                {verifiedCount}
-              </span>
-              <span className="text-xs text-emerald-400">100% Validated</span>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 flex flex-col justify-between">
-            <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Completion Rate</span>
-              <TrendingUp className="w-4 h-4 text-amber-400" />
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl md:text-3xl font-black text-white font-mono">
-                {completionRate}%
-              </span>
-              <span className="text-xs text-slate-400">Submissions</span>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 flex flex-col justify-between col-span-2 lg:col-span-1">
-            <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Documentation</span>
-              <ShieldCheck className="w-4 h-4 text-purple-400" />
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl md:text-3xl font-black text-white font-mono">
-                {avgDocScore}%
-              </span>
-              <span className="text-xs text-purple-400">High Quality</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Quick Actions Bar */}
-        <div className="flex flex-wrap items-center gap-3 p-4 bg-slate-900/60 border border-slate-800 rounded-xl">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mr-2">
-            Quick Actions:
-          </span>
-          <Link href="/events/new">
-            <Button size="sm" variant="primary">
-              <PlusCircle className="w-3.5 h-3.5 mr-1.5" />
-              + Create Event
-            </Button>
+        {/* Core Ecosystem KPIs */}
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+          <Link href="/activities" className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500">
+            <Activity className="w-4 h-4 text-emerald-500 mb-2" />
+            <div className="text-xl font-black font-mono">{activities.length}</div>
+            <div className="text-[11px] text-slate-500">Activities ({verifiedActivities} verified)</div>
           </Link>
-          <Link href="/events">
-            <Button size="sm" variant="outline">
-              <FileCheck className="w-3.5 h-3.5 mr-1.5 text-cyan-400" />
-              Upload Proof
-            </Button>
+          <Link href="/communities" className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500">
+            <Users2 className="w-4 h-4 text-purple-400 mb-2" />
+            <div className="text-xl font-black font-mono">{myClubMemberships.length}</div>
+            <div className="text-[11px] text-slate-500">My Clubs ({clubs.length} total)</div>
           </Link>
-          <Link href="/reports">
-            <Button size="sm" variant="outline">
-              <FileSpreadsheet className="w-3.5 h-3.5 mr-1.5 text-amber-400" />
-              Submit Report
-            </Button>
+          <Link href="/opportunities" className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500">
+            <Briefcase className="w-4 h-4 text-amber-400 mb-2" />
+            <div className="text-xl font-black font-mono">{myApplications.length}</div>
+            <div className="text-[11px] text-slate-500">Tracked Applications</div>
           </Link>
-          <Link href="/leaderboard">
-            <Button size="sm" variant="secondary">
-              <BarChart3 className="w-3.5 h-3.5 mr-1.5 text-emerald-400" />
-              Leaderboard & Rank
-            </Button>
+          <Link href="/academics" className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500">
+            <GraduationCap className="w-4 h-4 text-cyan-500 mb-2" />
+            <div className="text-xl font-black font-mono">{pendingAssignments.length}</div>
+            <div className="text-[11px] text-slate-500">Pending Assignments</div>
+          </Link>
+          <Link href="/projects" className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500">
+            <FolderGit2 className="w-4 h-4 text-indigo-400 mb-2" />
+            <div className="text-xl font-black font-mono">{projects.length}</div>
+            <div className="text-[11px] text-slate-500">Active Projects</div>
+          </Link>
+          <Link href="/certificates" className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500">
+            <Award className="w-4 h-4 text-rose-400 mb-2" />
+            <div className="text-xl font-black font-mono">{certificates.length}</div>
+            <div className="text-[11px] text-slate-500">Certificates</div>
           </Link>
         </div>
 
-        {/* Main Grid: Upcoming Events & Event Pipeline */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left 2 Cols: My Active / Upcoming Events */}
-          <div className="lg:col-span-2 space-y-4">
+        {/* Lower 3-Column Overview */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Upcoming Events */}
+          <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
             <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-white">Event Operations Pipeline</h2>
-                <p className="text-xs text-slate-400">Events organized by your chapter</p>
-              </div>
-              <Link href="/events" className="text-xs font-semibold text-emerald-400 hover:underline flex items-center gap-1">
-                View All Events <ArrowRight className="w-3 h-3" />
-              </Link>
+              <h2 className="text-sm font-bold flex items-center gap-1.5"><CalendarDays className="w-4 h-4 text-emerald-500" /> Upcoming Events</h2>
+              <Link href="/events" className="text-xs text-emerald-500 hover:underline flex items-center gap-1">All <ArrowRight className="w-3 h-3" /></Link>
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {myEvents.slice(0, 4).map((event) => (
-                <EventCard key={event.id} event={event} />
+            <div className="space-y-2.5 text-xs">
+              {upcomingEvents.map((e) => (
+                <Link key={e.id} href={`/events/${e.event_code}`} className="block p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-emerald-500">
+                  <div className="font-bold">{e.title}</div>
+                  <div className="text-slate-400 mt-0.5">{e.start_date.split('T')[0]} • {e.mode}</div>
+                </Link>
               ))}
             </div>
           </div>
 
-          {/* Right Col: Quality Score Gauge + Notifications */}
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-base font-bold text-white mb-2">Overall Quality Metric</h2>
-              <DocumentationScoreGauge score={avgDocScore} showBreakdown />
+          {/* Skills & Opportunities */}
+          <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold flex items-center gap-1.5"><Code2 className="w-4 h-4 text-cyan-500" /> Skills &amp; Recommended</h2>
+              <Link href="/opportunities" className="text-xs text-emerald-500 hover:underline flex items-center gap-1">Explore <ArrowRight className="w-3 h-3" /></Link>
             </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(studentProfile?.skills || ['TypeScript', 'React', 'PostgreSQL']).map((sk) => (
+                <span key={sk} className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[10px] font-mono">
+                  {sk}
+                </span>
+              ))}
+            </div>
+            <div className="space-y-2 text-xs pt-2">
+              {opportunities.map((o) => (
+                <div key={o.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                  <div className="font-semibold">{o.title}</div>
+                  <div className="text-slate-400">{o.organization} • Due {o.deadline}</div>
+                </div>
+              ))}
+            </div>
+          </div>
 
-            {/* Recent Notifications */}
-            <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                  Recent Notifications
-                </h3>
-                <Link href="/notifications" className="text-[11px] text-emerald-400 hover:underline">
-                  View All
-                </Link>
-              </div>
-
-              <div className="space-y-2.5">
-                {notifications.map((n) => (
-                  <div key={n.id} className="text-xs p-2.5 rounded-lg bg-slate-950 border border-slate-800/80">
-                    <p className="font-semibold text-white mb-0.5">{n.title}</p>
-                    <p className="text-slate-400 leading-snug text-[11px]">{n.message}</p>
-                    <span className="text-[10px] text-slate-500 font-mono mt-1 block">
-                      {new Date(n.created_at).toLocaleDateString()}
-                    </span>
+          {/* Notifications */}
+          <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold flex items-center gap-1.5"><Bell className="w-4 h-4 text-amber-400" /> Recent Notifications</h2>
+              <Link href="/notifications" className="text-xs text-emerald-500 hover:underline flex items-center gap-1">Center <ArrowRight className="w-3 h-3" /></Link>
+            </div>
+            <div className="space-y-2 text-xs">
+              {notifications.length === 0 ? (
+                <p className="text-slate-400">No unread notifications.</p>
+              ) : (
+                notifications.map((n) => (
+                  <div key={n.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                    <div className="font-semibold">{n.title}</div>
+                    <div className="text-slate-400 mt-0.5 line-clamp-2">{n.message}</div>
                   </div>
-                ))}
-              </div>
+                ))
+              )}
             </div>
           </div>
         </div>

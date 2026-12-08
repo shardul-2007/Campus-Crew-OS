@@ -1,11 +1,11 @@
 import React from 'react';
-import { requireRole } from '@/lib/auth/session';
+import { requirePageAuth } from '@/lib/auth/session';
 import { db } from '@/lib/db/store';
 import { AppShell } from '@/components/layout/AppShell';
 import { Building2, MapPin, Users, Calendar } from 'lucide-react';
 
 export default async function CollegeAnalyticsPage() {
-  await requireRole(['analyst', 'admin', 'program_manager']);
+  await requirePageAuth(['analyst', 'admin', 'program_manager']);
 
   const collegeStats = db.getCollegePerformance();
   const activeCount = collegeStats.filter((c) => c.status === 'active').length;

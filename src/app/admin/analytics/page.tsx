@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { requireRole } from '@/lib/auth/session';
+import { requirePageAuth } from '@/lib/auth/session';
 import { db } from '@/lib/db/store';
 import { AppShell } from '@/components/layout/AppShell';
 import { MonthlyActivityChart } from '@/components/analytics/MonthlyActivityChart';
@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 
 export default async function AnalystDashboardPage() {
-  await requireRole(['analyst', 'admin', 'program_manager']);
+  await requirePageAuth(['analyst', 'admin', 'program_manager']);
 
   const stats = db.getAnalyticsOverview();
   const monthlyData = db.getMonthlyPerformance();

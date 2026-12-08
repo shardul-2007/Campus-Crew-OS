@@ -1,11 +1,11 @@
 import React from 'react';
-import { requireAuth } from '@/lib/auth/session';
+import { requirePageAuth } from '@/lib/auth/session';
 import { AppShell } from '@/components/layout/AppShell';
 import { Button } from '@/components/ui/button';
 import { User, Bell, Shield, Lock, CheckCircle2 } from 'lucide-react';
 
 export default async function SettingsPage() {
-  const user = await requireAuth();
+  const user = await requirePageAuth();
 
   return (
     <AppShell>

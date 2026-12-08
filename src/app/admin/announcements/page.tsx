@@ -1,12 +1,12 @@
 import React from 'react';
-import { requireRole } from '@/lib/auth/session';
+import { requirePageAuth } from '@/lib/auth/session';
 import { db } from '@/lib/db/store';
 import { AppShell } from '@/components/layout/AppShell';
 import { Button } from '@/components/ui/button';
 import { Bell, Sparkles, AlertTriangle, Calendar } from 'lucide-react';
 
 export default async function AdminAnnouncementsPage() {
-  await requireRole(['admin', 'analyst', 'program_manager']);
+  await requirePageAuth(['admin', 'analyst', 'program_manager']);
 
   const announcements = db.getAnnouncements();
 

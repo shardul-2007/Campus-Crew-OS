@@ -1,9 +1,11 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
-import { getCurrentUser } from '@/lib/auth/session';
+import { requirePageAuth } from '@/lib/auth/session';
 import { db } from '@/lib/db/store';
 import { AppShell } from '@/components/layout/AppShell';
 import { EventCommandCenter } from '@/components/events/EventCommandCenter';
+import { EventRegistrationPanel } from '@/components/events/EventRegistrationPanel';
+import { isEventOrganizer } from '@/lib/permissions/rbac';
 
 interface Props {
   params: {
@@ -12,10 +14,7 @@ interface Props {
 }
 
 export default async function EventCommandCenterPage({ params }: Props) {
-  const currentUser = await getCurrentUser();
-  if (!currentUser) {
-    notFound();
-  }
+  const currentUser = await requirePageAuth();
 
   const event = db.getEventByCode(params.eventCode) || db.getEventById(params.eventCode);
   if (!event) {
@@ -35,20 +34,27 @@ export default async function EventCommandCenterPage({ params }: Props) {
 
   return (
     <AppShell>
-      <EventCommandCenter
-        event={event}
-        stages={stages}
-        team={team}
-        checklists={checklists}
-        proofs={proofs}
-        winners={winners}
-        participants={participants}
-        report={report}
-        feedback={feedback}
-        improvement={improvement}
-        currentUser={currentUser}
-        certificates={certificates}
-      />
+      <div className="space-y-6">
+        <EventRegistrationPanel
+          eventId={event.id}
+          eventTitle={event.title}
+          isOrganizer={isEventOrganizer(currentUser) || event.created_by === currentUser.id}
+        />
+        <EventCommandCenter
+          event={event}
+          stages={stages}
+          team={team}
+          checklists={checklists}
+          proofs={proofs}
+          winners={winners}
+          participants={participants}
+          report={report}
+          feedback={feedback}
+          improvement={improvement}
+          currentUser={currentUser}
+          certificates={certificates}
+        />
+      </div>
     </AppShell>
   );
 }

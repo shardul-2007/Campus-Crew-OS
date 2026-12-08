@@ -23,7 +23,8 @@ yarn-debug.log*
 yarn-error.log*
 
 # local env files
-.env*.local
+.env*
+!.env.example.local
 
 # vercel
 .vercel
@@ -34,3 +35,4 @@ next-env.d.ts
 /_certificate_platform_stash/
 .campus_crew_os_data.json
 .env*
+!.env.example

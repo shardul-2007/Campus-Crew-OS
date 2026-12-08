@@ -8,14 +8,14 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'Campus Crew OS — Plan. Execute. Prove. Grow.',
+  title: 'Campus Crew OS — One Campus. Every Opportunity. One Connected Ecosystem.',
   description:
-    'Internal operating system for Campus Crew activities, events, contests, hackathons, workshops, evidence verification, winner management, and community impact analytics.',
+    'Universal Student & Campus Operating System uniting academics, activities, clubs, events, hackathons, projects, placements, verified certificates, and campus administration.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark bg-slate-950 text-slate-100">
+    <html lang="en" className="dark" data-theme="dark" suppressHydrationWarning>
       <head>
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
@@ -23,7 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen bg-slate-950 text-slate-100 antialiased font-sans">
+      <body className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased font-sans">
         {children}
       </body>
     </html>

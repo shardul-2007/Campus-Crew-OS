@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { requireRole } from '@/lib/auth/session';
+import { requirePageAuth } from '@/lib/auth/session';
 import { db } from '@/lib/db/store';
 import { AppShell } from '@/components/layout/AppShell';
 import { EventStatusBadge } from '@/components/events/EventStatusBadge';
@@ -15,7 +15,7 @@ interface Props {
 }
 
 export default async function ApprovalsPage({ searchParams }: Props) {
-  await requireRole(['analyst', 'admin', 'program_manager']);
+  await requirePageAuth(['analyst', 'admin', 'program_manager']);
 
   const activeTab = searchParams.tab || 'pending';
   const allEvents = db.getEvents();

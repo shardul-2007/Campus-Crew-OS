@@ -1,0 +1,171 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { requireAuth } from '@/lib/auth/session';
+import { handleApiError } from '@/lib/auth/api-helper';
+import { checkRateLimit } from '@/lib/security/rate-limit';
+import { campusRepo } from '@/lib/db/campus-repo';
+import { db } from '@/lib/db/store';
+import { normalizeRole } from '@/lib/permissions/rbac';
+
+/**
+ * Server-side AI Campus Assistant Endpoint.
+ * - Enforces authentication & role-scoped data access (never exposes private records of other users)
+ * - Enforces per-user rate limiting (15 requests/minute)
+ * - Uses optional configurable LLM provider (AI_PROVIDER=gemini|openai + AI_API_KEY)
+ * - Falls back cleanly to deterministic campus-context recommendations when no external LLM key is configured
+ */
+export async function POST(req: NextRequest) {
+  try {
+    const user = await requireAuth();
+    const rl = checkRateLimit(`ai:${user.id}`, 15, 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { success: false, error: 'Rate limit exceeded. Please wait before sending more AI requests.' },
+        { status: 429 }
+      );
+    }
+
+    const body = await req.json();
+    const prompt = String(body?.prompt || '').trim();
+    if (!prompt || prompt.length > 1000) {
+      return NextResponse.json({ success: false, error: 'Prompt must be between 1 and 1000 characters.' }, { status: 400 });
+    }
+
+    // Build strictly user-authorized context (never leak other students' private records!)
+    const role = normalizeRole(user.role);
+    const studentProfile = campusRepo.getStudentProfile(user.id);
+    const myActivities = campusRepo.getActivities({ userId: user.id });
+    const mySubjects = campusRepo.getSubjects(user.id);
+    const myAssignments = campusRepo.getAssignments(user.id);
+    const openOpportunities = campusRepo.getOpportunities().slice(0, 6);
+    const openEvents = db.getEvents().filter((e) => ['approved', 'scheduled', 'live'].includes(e.status)).slice(0, 5);
+    const clubs = campusRepo.getClubs({ institutionId: user.institution_id || user.college_id }).slice(0, 5);
+
+    const authorizedContext = {
+      userRole: role,
+      institution: user.institution_name || user.college_name,
+      skills: studentProfile?.skills || [],
+      interests: studentProfile?.interests || [],
+      activitiesCount: myActivities.length,
+      verifiedActivitiesCount: myActivities.filter((a) => a.verification_status === 'approved').length,
+      pendingAssignments: myAssignments.filter((a) => a.status !== 'graded' && a.status !== 'submitted').map((a) => `${a.subject_code}: ${a.title} (due ${a.due_date})`),
+      upcomingEvents: openEvents.map((e) => `${e.title} (${e.start_date.split('T')[0]})`),
+      matchingOpportunities: openOpportunities.map((o) => `${o.title} @ ${o.organization} [${o.category}]`),
+      campusClubs: clubs.map((c) => `${c.name} (${c.category})`),
+      subjectsCount: mySubjects.length,
+    };
+
+    const provider = (process.env.AI_PROVIDER || 'disabled').toLowerCase();
+    const apiKey = process.env.AI_API_KEY;
+
+    if (provider === 'gemini' && apiKey) {
+      try {
+        const model = process.env.AI_MODEL || 'gemini-2.5-flash';
+        const resp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [
+                {
+                  parts: [
+                    {
+                      text: `You are Campus Crew OS Assistant, a helpful campus advisor. Use ONLY the authorized user context below. Never invent grades, deadlines, or official partnerships.\n\nAuthorized Context:\n${JSON.stringify(authorizedContext)}\n\nUser Question: ${prompt}`,
+                    },
+                  ],
+                },
+              ],
+            }),
+          }
+        );
+        if (resp.ok) {
+          const json = await resp.json();
+          const reply = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (reply) {
+            return NextResponse.json({ success: true, data: { reply, mode: 'llm:gemini', contextSummary: authorizedContext } });
+          }
+        }
+      } catch (e) {
+        console.warn('[AI Assistant] Gemini fallback triggered:', e);
+      }
+    } else if (provider === 'openai' && apiKey) {
+      try {
+        const model = process.env.AI_MODEL || 'gpt-4o-mini';
+        const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model,
+            messages: [
+              {
+                role: 'system',
+                content:
+                  'You are Campus Crew OS Assistant. Ground your guidance strictly in the authorized campus context provided. Never invent opportunities, grades, or partnerships.',
+              },
+              {
+                role: 'user',
+                content: `Authorized Context:\n${JSON.stringify(authorizedContext)}\n\nQuestion: ${prompt}`,
+              },
+            ],
+            max_tokens: 500,
+          }),
+        });
+        if (resp.ok) {
+          const json = await resp.json();
+          const reply = json?.choices?.[0]?.message?.content;
+          if (reply) {
+            return NextResponse.json({ success: true, data: { reply, mode: 'llm:openai', contextSummary: authorizedContext } });
+          }
+        }
+      } catch (e) {
+        console.warn('[AI Assistant] OpenAI fallback triggered:', e);
+      }
+    }
+
+    // Deterministic Campus-Context Assistant (always available even with zero external API keys)
+    const lower = prompt.toLowerCase();
+    const lines: string[] = [];
+
+    if (lower.includes('resume') || lower.includes('achievement') || lower.includes('profile') || lower.includes('summarize')) {
+      lines.push(`**Profile & Achievement Summary for ${user.full_name} (${user.institution_name || 'Campus'}):**`);
+      lines.push(`- Recorded Activities: ${authorizedContext.activitiesCount} (${authorizedContext.verifiedActivitiesCount} faculty-verified).`);
+      if (authorizedContext.skills.length > 0) {
+        lines.push(`- Core Skills: ${authorizedContext.skills.join(', ')}.`);
+      }
+      lines.push(`- Resume Bullet Tip: Quantify impact from your verified activities (e.g., team size, scope, measurable outcome) and attach public portfolio link \`/portfolio/${user.handle || user.crew_code}\`.`);
+    } else if (lower.includes('opportunit') || lower.includes('intern') || lower.includes('job') || lower.includes('career') || lower.includes('eligib')) {
+      lines.push(`**Recommended Opportunities Based on Your Skills (${authorizedContext.skills.slice(0, 4).join(', ') || 'General'}):**`);
+      authorizedContext.matchingOpportunities.slice(0, 4).forEach((o) => lines.push(`- ${o}`));
+      lines.push(`Visit the **Opportunities** or **Career** workspace to filter by work mode, check eligibility, and track your applications.`);
+    } else if (lower.includes('academic') || lower.includes('assignment') || lower.includes('roadmap') || lower.includes('study')) {
+      lines.push(`**Academic & Learning Roadmap:**`);
+      if (authorizedContext.pendingAssignments.length > 0) {
+        lines.push(`- Pending Assignments: ${authorizedContext.pendingAssignments.join(' | ')}`);
+      } else {
+        lines.push(`- All tracked assignments are up to date.`);
+      }
+      lines.push(`- Suggested Next Step: Balance 75%+ attendance across your ${authorizedContext.subjectsCount} active subjects while logging weekly project milestones.`);
+    } else {
+      lines.push(`**Campus Crew OS Guidance (${role.replace('_', ' ').toUpperCase()}):**`);
+      lines.push(`- **Upcoming Events:** ${authorizedContext.upcomingEvents.slice(0, 3).join(' • ') || 'Check Events tab'}`);
+      lines.push(`- **Active Clubs at ${user.institution_name || 'Your Campus'}:** ${authorizedContext.campusClubs.slice(0, 3).join(' • ') || 'Explore Communities'}`);
+      lines.push(`- **Pending Academic Tasks:** ${authorizedContext.pendingAssignments.length}`);
+      lines.push(`- **Opportunities Listed:** ${authorizedContext.matchingOpportunities.length} (including labeled sample tracks)`);
+    }
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        reply: lines.join('\n'),
+        mode: 'deterministic-campus-context',
+        note: 'Running in built-in campus context mode (set AI_PROVIDER & AI_API_KEY to enable external LLM synthesis).',
+        contextSummary: authorizedContext,
+      },
+    });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}

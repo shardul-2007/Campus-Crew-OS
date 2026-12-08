@@ -1,13 +1,13 @@
 import React from 'react';
 import Link from 'next/link';
-import { requireAuth } from '@/lib/auth/session';
+import { requirePageAuth } from '@/lib/auth/session';
 import { db } from '@/lib/db/store';
 import { AppShell } from '@/components/layout/AppShell';
 import { Button } from '@/components/ui/button';
 import { Bell, CheckCircle2, Clock, ArrowRight } from 'lucide-react';
 
 export default async function NotificationsPage() {
-  const user = await requireAuth();
+  const user = await requirePageAuth();
   const notifications = db.getNotifications(user.id);
 
   return (

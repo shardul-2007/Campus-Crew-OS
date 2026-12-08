@@ -1,4 +1,4 @@
-export type CertificateType = 'participation' | 'winner';
+export type CertificateType = 'participation' | 'winner' | 'completion' | 'achievement';
 
 export type CertificateStatus = 'generated' | 'distributed' | 'revoked';
 
